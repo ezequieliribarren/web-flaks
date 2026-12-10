@@ -3,6 +3,7 @@ require('dotenv').config();
 process.env.FLAKSBOT_DB_NAME = 'flaksbot_test';
 process.env.NODE_ENV = 'test';
 process.env.FLAKSBOT_PUBLIC_LIMIT = '10000';
+for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS']) delete process.env[k]; // los tests nunca envían mails reales
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -183,7 +184,7 @@ test('hablar con un asesor SIN operadores disponibles: aviso fuera de horario + 
 });
 
 test('hablar con un asesor CON operador disponible: mensaje de espera, sin botón de WhatsApp', async () => {
-  await db.query('UPDATE users SET available = 1 WHERE id = ?', [ctx.opA]);
+  await db.query('UPDATE users SET available = 1, last_seen_at = UTC_TIMESTAMP() WHERE id = ?', [ctx.opA]);
   const v = await visitor();
   const r = await v.say('quiero hablar con una persona');
   assert.match(bodies(r), /En cuanto un asesor esté disponible/);

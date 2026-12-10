@@ -7,10 +7,12 @@ const db = require('../db/pool');
 const repo = require('./repo');
 const sec = require('./security');
 const engine = require('./engine');
+const notify = require('./notify');
 
 const FLOWS = { 'landing-page': require('../flows/landing-page') };
 const DEFAULT_FLOW = 'landing-page';
 const MAX_MESSAGES_PER_CONVERSATION = 200;
+const HUMAN_TIMEOUT_MS = (Number(process.env.FLAKSBOT_HUMAN_TIMEOUT_MIN) || 5) * 60 * 1000;
 const TOKEN = /^[a-f0-9]{32}$/;
 
 const router = express.Router();
@@ -85,7 +87,8 @@ async function resolveTenant(req, res) {
 
 const publicMessage = (m) => {
   const meta = typeof m.meta === 'string' ? JSON.parse(m.meta) : m.meta || {};
-  return { id: m.id, sender: m.sender, body: m.body, options: meta.options || null, link: meta.link || null, at: m.created_at };
+  const first = m.sender === 'operator' && m.user_name ? String(m.user_name).split(' ')[0] : null;
+  return { id: m.id, sender: m.sender, body: m.body, name: first, options: meta.options || null, link: meta.link || null, at: m.created_at };
 };
 
 async function saveBot(chat, conversationId, items) {
@@ -102,6 +105,8 @@ async function state(chat, conversation) {
     attention: conversation.attention_status,
     handler: conversation.handler,
     operators: await chat.operatorsAvailable(),
+    closed: !!conversation.closed_at,
+    live: conversation.attention_status === 'pending_operator' || conversation.attention_status === 'human_active',
   };
 }
 
@@ -184,6 +189,13 @@ router.post(
     const lead = conversation.lead_id ? await chat.lead(conversation.lead_id) : null;
     const answers = (lead && (typeof lead.answers === 'string' ? JSON.parse(lead.answers) : lead.answers)) || {};
 
+    // Mensaje para una persona (en espera o con operador): queda sin leer y, si no hay nadie en línea, se avisa por mail.
+    if (conversation.attention_status === 'pending_operator' || conversation.attention_status === 'human_active') {
+      const firstUnread = Number(conversation.unread_operator) === 0;
+      await chat.bumpUnreadOperator(conversation.id);
+      if (firstUnread && (await chat.operatorsAvailable()) === 0) alertAsync(tid, chat, conversation, 'visitor_message', 'msg:' + conversation.id + ':' + (await chat.lastOperatorMessageId(conversation.id)));
+    }
+
     // Con un operador al mando el bot no responde (se evita la doble respuesta).
     const muted = conversation.handler === 'human' || conversation.attention_status === 'human_active';
     if (muted) return res.json({ ok: true, visitorMessageId: visitorMsgId, messages: [], state: await state(chat, conversation) });
@@ -231,6 +243,8 @@ router.post(
         else replies.push({ body: flow.human.offline, link: waLink(tenant, flow, finalAnswers) });
         await chat.setConversation(conversation.id, { attention_status: 'pending_operator', human_requested_at: new Date() });
         await chat.addEvent(conversation.id, 'human_requested', { operatorsAvailable: operators > 0 });
+        await chat.bumpUnreadOperator(conversation.id);
+        alertAsync(tid, chat, conversation, 'human_requested', 'human:' + conversation.id);
       }
     } else if (r.intent === 'whatsapp') {
       const text = engine.whatsappText(flow, finalAnswers);
@@ -248,10 +262,52 @@ router.post(
   })
 );
 
+// Aviso por mail sin bloquear la respuesta al visitante; el dedupe evita mails repetidos.
+function alertAsync(tid, chat, conversation, kind, dedupeKey) {
+  (async () => {
+    const lead = conversation.lead_id ? await chat.lead(conversation.lead_id) : null;
+    if (!(await chat.notify(kind, conversation.id, null, dedupeKey))) return;
+    await notify.alertTeam(kind, { summary: lead?.summary, page: conversation.start_url, operatorsOnline: (await chat.operatorsAvailable()) > 0 });
+  })().catch((e) => console.error('[flaksbot:public] aviso', e.message));
+}
+
 function waLink(tenant, flow, answers) {
   const phone = String(tenant.whatsapp || '').replace(/\D/g, '');
   const url = `https://wa.me/${phone}?text=${encodeURIComponent(engine.whatsappText(flow, answers))}`;
   return { url, label: flow.whatsapp.button };
+}
+
+// ---- Consulta periódica (polling): mensajes nuevos de un asesor y estado de la atención ----
+router.post(
+  '/poll',
+  limit(900),
+  wrap(async (req, res) => {
+    const tenant = await resolveTenant(req, res);
+    if (!tenant) return;
+    const flow = FLOWS[str(req.body?.flow, 40)] || FLOWS[DEFAULT_FLOW];
+    const chat = repo.forTenant(Number(tenant.id)).chat;
+    const token = str(req.body?.visitor, 64);
+    const visitor = TOKEN.test(token) ? await chat.visitorByToken(token) : null;
+    let conversation = visitor ? await chat.conversationFor(str(req.body?.conversation, 40), visitor.id) : null;
+    if (!conversation) return fail(res, 404, 'Conversación no encontrada.');
+    const since = Math.max(parseInt(req.body?.since, 10) || 0, 0);
+
+    // Nadie respondió a tiempo: se ofrece WhatsApp una sola vez (el visitante puede seguir esperando).
+    if (conversation.attention_status === 'pending_operator' && conversation.human_requested_at) {
+      const waited = Date.now() - new Date(conversation.human_requested_at).getTime();
+      if (waited > HUMAN_TIMEOUT_MS && !(await chat.hasEvent(conversation.id, 'human_timeout'))) {
+        await chat.addEvent(conversation.id, 'human_timeout');
+        await saveBot(chat, conversation.id, [{ body: flow.human.timeout, link: waLink(tenant, flow, await answersOf(chat, conversation)) }]);
+      }
+    }
+    const messages = (await chat.messages(conversation.id, since)).map(publicMessage);
+    res.json({ ok: true, messages, state: await state(chat, conversation) });
+  })
+);
+
+async function answersOf(chat, conversation) {
+  const lead = conversation.lead_id ? await chat.lead(conversation.lead_id) : null;
+  return (lead && (typeof lead.answers === 'string' ? JSON.parse(lead.answers) : lead.answers)) || {};
 }
 
 // ---- Clic en el botón de WhatsApp (queda registrado como clic, no como contacto concretado) ----

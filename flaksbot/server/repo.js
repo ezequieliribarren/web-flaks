@@ -95,6 +95,8 @@ function forTenant(tenantId) {
     users: {
       list: () => db.query('SELECT id, email, name, role, is_active, available, last_login_at FROM users WHERE tenant_id = ? ORDER BY id', [tid]),
       create: (u) => globalUsers.create({ ...u, tenantId: tid, role: u.role === 'operator' ? 'operator' : 'admin' }),
+      setAvailable: (userId, on) => db.query('UPDATE users SET available = ?, last_seen_at = UTC_TIMESTAMP() WHERE tenant_id = ? AND id = ?', [on ? 1 : 0, tid, userId]),
+      heartbeat: (userId) => db.query('UPDATE users SET last_seen_at = UTC_TIMESTAMP() WHERE tenant_id = ? AND id = ?', [tid, userId]),
     },
 
     leads: {
@@ -173,7 +175,7 @@ function forTenant(tenantId) {
         return rows[0] || null;
       },
       setConversation(id, fields) {
-        const allowed = ['lead_id', 'attention_status', 'handler', 'human_requested_at', 'closed_at'];
+        const allowed = ['lead_id', 'attention_status', 'handler', 'human_requested_at', 'closed_at', 'assigned_user_id', 'taken_at'];
         const keys = Object.keys(fields).filter((k) => allowed.includes(k));
         if (!keys.length) return Promise.resolve();
         return db.query(
@@ -181,17 +183,75 @@ function forTenant(tenantId) {
           [...keys.map((k) => fields[k]), tid, id]
         );
       },
-      async addMessage(conversationId, sender, body, meta = null) {
-        const r = await db.query('INSERT INTO messages (tenant_id, conversation_id, sender, body, meta) VALUES (?,?,?,?,?)', [
-          tid, conversationId, sender, String(body).slice(0, 4000), json(meta),
+      async addMessage(conversationId, sender, body, meta = null, userId = null) {
+        const r = await db.query('INSERT INTO messages (tenant_id, conversation_id, sender, body, meta, user_id) VALUES (?,?,?,?,?,?)', [
+          tid, conversationId, sender, String(body).slice(0, 4000), json(meta), userId,
         ]);
         return r.insertId;
       },
+      // Vista del visitante: sin notas internas. Incluye el nombre del operador que escribió.
       messages: (conversationId, afterId = 0) =>
         db.query(
-          'SELECT id, sender, body, meta, created_at FROM messages WHERE tenant_id = ? AND conversation_id = ? AND id > ? AND sender <> ? ORDER BY id LIMIT 300',
-          [tid, conversationId, afterId, 'note']
+          `SELECT m.id, m.sender, m.body, m.meta, m.created_at, u.name AS user_name FROM messages m LEFT JOIN users u ON u.id = m.user_id
+            WHERE m.tenant_id = ? AND m.conversation_id = ? AND m.id > ? AND m.sender <> 'note' ORDER BY m.id LIMIT 300`,
+          [tid, conversationId, afterId]
         ),
+      // Vista del operador: todo el historial.
+      messagesForOperator: (conversationId, afterId = 0) =>
+        db.query(
+          `SELECT m.id, m.sender, m.body, m.meta, m.created_at, u.name AS user_name FROM messages m LEFT JOIN users u ON u.id = m.user_id
+            WHERE m.tenant_id = ? AND m.conversation_id = ? AND m.id > ? ORDER BY m.id LIMIT 500`,
+          [tid, conversationId, afterId]
+        ),
+      async conversationByPublic(publicId) {
+        const rows = await db.query(
+          `SELECT c.*, au.name AS assigned_name FROM conversations c LEFT JOIN users au ON au.id = c.assigned_user_id
+            WHERE c.tenant_id = ? AND c.public_id = ? LIMIT 1`,
+          [tid, String(publicId)]
+        );
+        return rows[0] || null;
+      },
+      async listConversations({ filter = 'open', userId = null } = {}) {
+        const where = { open: 'c.closed_at IS NULL', pending: "c.closed_at IS NULL AND c.attention_status = 'pending_operator'", mine: 'c.closed_at IS NULL AND c.assigned_user_id = ?', closed: 'c.closed_at IS NOT NULL' }[filter] || 'c.closed_at IS NULL';
+        return db.query(
+          `SELECT c.public_id, c.attention_status, c.handler, c.assigned_user_id, au.name AS assigned_name, c.unread_operator, c.human_requested_at,
+                  c.last_activity_at, c.started_at, c.closed_at, l.public_id AS lead_public_id, l.name AS lead_name, l.summary, l.need,
+                  (SELECT m.body FROM messages m WHERE m.conversation_id = c.id AND m.sender <> 'note' ORDER BY m.id DESC LIMIT 1) AS last_message
+             FROM conversations c LEFT JOIN leads l ON l.id = c.lead_id LEFT JOIN users au ON au.id = c.assigned_user_id
+            WHERE c.tenant_id = ? AND ${where}
+            ORDER BY (c.attention_status = 'pending_operator') DESC, c.last_activity_at DESC LIMIT 100`,
+          where.includes('?') ? [tid, userId] : [tid]
+        );
+      },
+      // Toma la conversación solo si está libre o ya es del mismo operador (evita que dos pisen la misma).
+      async take(conversationId, userId, force = false) {
+        const r = await db.query(
+          `UPDATE conversations SET assigned_user_id = ?, handler = 'human', attention_status = 'human_active', taken_at = COALESCE(taken_at, UTC_TIMESTAMP()), last_activity_at = UTC_TIMESTAMP()
+            WHERE tenant_id = ? AND id = ? AND closed_at IS NULL AND (assigned_user_id IS NULL OR assigned_user_id = ? OR ?)`,
+          [userId, tid, conversationId, userId, force ? 1 : 0]
+        );
+        return r.affectedRows === 1;
+      },
+      release: (conversationId) =>
+        db.query("UPDATE conversations SET assigned_user_id = NULL, handler = 'bot', attention_status = 'auto', last_activity_at = UTC_TIMESTAMP() WHERE tenant_id = ? AND id = ? AND closed_at IS NULL", [tid, conversationId]),
+      close: (conversationId) =>
+        db.query("UPDATE conversations SET closed_at = UTC_TIMESTAMP(), attention_status = 'closed', last_activity_at = UTC_TIMESTAMP() WHERE tenant_id = ? AND id = ? AND closed_at IS NULL", [tid, conversationId]),
+      bumpUnreadOperator: (conversationId) => db.query('UPDATE conversations SET unread_operator = unread_operator + 1 WHERE tenant_id = ? AND id = ?', [tid, conversationId]),
+      clearUnreadOperator: (conversationId) => db.query('UPDATE conversations SET unread_operator = 0 WHERE tenant_id = ? AND id = ? AND unread_operator > 0', [tid, conversationId]),
+      markFirstHumanReply: (conversationId) => db.query('UPDATE conversations SET first_human_reply_at = COALESCE(first_human_reply_at, UTC_TIMESTAMP()) WHERE tenant_id = ? AND id = ?', [tid, conversationId]),
+      async hasEvent(conversationId, type) {
+        const rows = await db.query('SELECT 1 AS x FROM events WHERE tenant_id = ? AND conversation_id = ? AND type = ? LIMIT 1', [tid, conversationId, type]);
+        return rows.length > 0;
+      },
+      // Aviso interno sin duplicados (dedupe_key único por empresa). Devuelve true si es nuevo.
+      async notify(type, conversationId, payload, dedupeKey) {
+        const r = await db.query('INSERT IGNORE INTO notifications (tenant_id, type, conversation_id, payload, dedupe_key) VALUES (?,?,?,?,?)', [tid, type, conversationId ?? null, json(payload), dedupeKey]);
+        return r.affectedRows === 1;
+      },
+      async lastOperatorMessageId(conversationId) {
+        const rows = await db.query("SELECT COALESCE(MAX(id), 0) AS id FROM messages WHERE tenant_id = ? AND conversation_id = ? AND sender = 'operator'", [tid, conversationId]);
+        return Number(rows[0].id);
+      },
       async messageCount(conversationId) {
         const rows = await db.query('SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id = ?', [tid, conversationId]);
         return Number(rows[0].n);
@@ -219,7 +279,7 @@ function forTenant(tenantId) {
       addEvent: (conversationId, type, meta = null) =>
         db.query('INSERT INTO events (tenant_id, conversation_id, type, meta) VALUES (?,?,?,?)', [tid, conversationId ?? null, type, json(meta)]),
       async operatorsAvailable() {
-        const rows = await db.query("SELECT COUNT(*) AS n FROM users WHERE tenant_id = ? AND is_active = 1 AND available = 1 AND role IN ('admin','operator')", [tid]);
+        const rows = await db.query("SELECT COUNT(*) AS n FROM users WHERE tenant_id = ? AND is_active = 1 AND available = 1 AND last_seen_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 SECOND) AND role IN ('admin','operator')", [tid]);
         return Number(rows[0].n);
       },
     },

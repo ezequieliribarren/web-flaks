@@ -3,6 +3,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const repo = require('./repo');
+const flow = require('../flows/landing-page');
 const sec = require('./security');
 
 const router = express.Router();
@@ -112,6 +113,150 @@ router.get('/me', requireAuth(), (req, res) => {
   const u = req.fb.user;
   res.json({ ok: true, csrf: req.fb.csrf, user: { id: u.id, name: u.name, email: u.email, role: u.role, tenantId: u.tenant_id, available: !!u.available } });
 });
+
+// ---- Disponibilidad del operador ("Disponible" solo vale mientras el panel esté abierto: latido cada pocos segundos) ----
+router.post(
+  '/me/availability',
+  requireAuth('admin', 'operator'),
+  requireCsrf,
+  wrap(async (req, res) => {
+    const t = scope(req, res);
+    if (!t) return;
+    const on = req.body?.available === true;
+    await t.users.setAvailable(req.fb.user.id, on);
+    await t.audit(req.fb.user.id, on ? 'available_on' : 'available_off', { ip: req.ip });
+    res.json({ ok: true, available: on });
+  })
+);
+
+// ---- Bandeja de conversaciones en vivo ----
+const OPERATORS = ['superadmin', 'admin', 'operator'];
+const opMessage = (m) => ({ id: m.id, sender: m.sender, body: m.body, name: m.user_name || null, at: m.created_at });
+const convView = (c) => ({
+  id: c.public_id, status: c.attention_status, handler: c.handler, assignedTo: c.assigned_name || null, assignedId: c.assigned_user_id,
+  unread: c.unread_operator, humanRequestedAt: c.human_requested_at, lastActivityAt: c.last_activity_at, startedAt: c.started_at,
+  closed: !!c.closed_at, summary: c.summary || null, need: c.need || null, leadId: c.lead_public_id || null, lastMessage: c.last_message || null,
+});
+
+router.get(
+  '/conversations',
+  requireAuth(...OPERATORS),
+  wrap(async (req, res) => {
+    const t = scope(req, res);
+    if (!t) return;
+    if (req.fb.user.tenant_id) await t.users.heartbeat(req.fb.user.id); // el panel abierto cuenta como "en línea"
+    const filter = ['open', 'pending', 'mine', 'closed'].includes(req.query.filter) ? req.query.filter : 'open';
+    const rows = await t.chat.listConversations({ filter, userId: req.fb.user.id });
+    res.set('Cache-Control', 'no-cache'); // permite ETag/304 en el polling
+    res.json({ ok: true, conversations: rows.map(convView), available: !!req.fb.user.available, operators: await t.chat.operatorsAvailable() });
+  })
+);
+
+router.get(
+  '/conversations/:id',
+  requireAuth(...OPERATORS),
+  wrap(async (req, res) => {
+    const t = scope(req, res);
+    if (!t) return;
+    const c = await t.chat.conversationByPublic(req.params.id);
+    if (!c) return fail(res, 404, 'No encontrada.');
+    const lead = c.lead_id ? await t.chat.lead(c.lead_id) : null;
+    const messages = (await t.chat.messagesForOperator(c.id, Math.max(parseInt(req.query.since, 10) || 0, 0))).map(opMessage);
+    if (c.unread_operator && c.assigned_user_id === req.fb.user.id) await t.chat.clearUnreadOperator(c.id); // solo quien la atiende la "lee"
+    res.set('Cache-Control', 'no-cache');
+    res.json({
+      ok: true, messages,
+      conversation: { ...convView(c), startUrl: c.start_url },
+      lead: lead && { id: lead.public_id, name: lead.name, phone: lead.phone, email: lead.email, service: lead.service, summary: lead.summary, stage: lead.stage },
+    });
+  })
+);
+
+// Cada acción valida la empresa (por el scope) y el estado actual de la conversación.
+async function withConversation(req, res, fn) {
+  const t = scope(req, res);
+  if (!t) return;
+  const c = await t.chat.conversationByPublic(req.params.id);
+  if (!c) return fail(res, 404, 'No encontrada.');
+  if (c.closed_at) return fail(res, 409, 'La conversación ya está cerrada.');
+  return fn(t, c);
+}
+
+router.post(
+  '/conversations/:id/take',
+  requireAuth(...OPERATORS),
+  requireCsrf,
+  wrap((req, res) =>
+    withConversation(req, res, async (t, c) => {
+      const me = req.fb.user;
+      const force = req.body?.force === true && ['admin', 'superadmin'].includes(me.role);
+      const wasMine = c.assigned_user_id === me.id;
+      if (!(await t.chat.take(c.id, me.id, force))) return fail(res, 409, `La está atendiendo ${c.assigned_name || 'otra persona'}.`);
+      if (!wasMine) {
+        await t.chat.addMessage(c.id, 'system', flow.human.joined(String(me.name).split(' ')[0]), null, me.id);
+        await t.chat.addEvent(c.id, 'human_taken', { by: me.id });
+        await t.audit(me.id, 'conversation_taken', { entity: 'conversation', entityId: c.public_id, ip: req.ip });
+      }
+      res.json({ ok: true });
+    })
+  )
+);
+
+router.post(
+  '/conversations/:id/reply',
+  requireAuth(...OPERATORS),
+  requireCsrf,
+  wrap((req, res) =>
+    withConversation(req, res, async (t, c) => {
+      const me = req.fb.user;
+      const body = str(req.body?.body, 2000).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+      if (!body) return fail(res, 400, 'Escribí un mensaje.');
+      // Si nadie la atiende, responder equivale a tomarla; si la atiende otra persona, no se pisa.
+      if (c.assigned_user_id !== me.id) {
+        if (!(await t.chat.take(c.id, me.id, false))) return fail(res, 409, `La está atendiendo ${c.assigned_name || 'otra persona'}.`);
+        await t.chat.addMessage(c.id, 'system', flow.human.joined(String(me.name).split(' ')[0]), null, me.id);
+        await t.chat.addEvent(c.id, 'human_taken', { by: me.id });
+      }
+      const id = await t.chat.addMessage(c.id, 'operator', body, null, me.id);
+      await t.chat.markFirstHumanReply(c.id);
+      await t.chat.clearUnreadOperator(c.id);
+      res.status(201).json({ ok: true, id });
+    })
+  )
+);
+
+router.post(
+  '/conversations/:id/release',
+  requireAuth(...OPERATORS),
+  requireCsrf,
+  wrap((req, res) =>
+    withConversation(req, res, async (t, c) => {
+      const me = req.fb.user;
+      if (c.assigned_user_id && c.assigned_user_id !== me.id && !['admin', 'superadmin'].includes(me.role)) return fail(res, 403, 'Solo quien la atiende puede devolverla al asistente.');
+      await t.chat.release(c.id);
+      await t.chat.addMessage(c.id, 'bot', flow.human.left, null);
+      await t.chat.addEvent(c.id, 'human_released', { by: me.id });
+      await t.audit(me.id, 'conversation_released', { entity: 'conversation', entityId: c.public_id, ip: req.ip });
+      res.json({ ok: true });
+    })
+  )
+);
+
+router.post(
+  '/conversations/:id/close',
+  requireAuth(...OPERATORS),
+  requireCsrf,
+  wrap((req, res) =>
+    withConversation(req, res, async (t, c) => {
+      const me = req.fb.user;
+      await t.chat.addMessage(c.id, 'system', flow.goodbye, null, me.id);
+      await t.chat.close(c.id);
+      await t.chat.addEvent(c.id, 'conversation_closed', { by: me.id });
+      await t.audit(me.id, 'conversation_closed', { entity: 'conversation', entityId: c.public_id, ip: req.ip });
+      res.json({ ok: true });
+    })
+  )
+);
 
 // ---- Prospectos ----
 router.get(

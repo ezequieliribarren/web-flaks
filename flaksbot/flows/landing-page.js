@@ -127,6 +127,9 @@ module.exports = {
   human: {
     request: '¡Perfecto! Te voy a comunicar con uno de nuestros asesores para que podamos ayudarte personalmente.',
     waiting: 'Ya le avisamos a nuestro equipo. En cuanto un asesor esté disponible, continuará la conversación por acá.',
+    joined: (name) => `${name} se sumó a la conversación.`,
+    left: 'Seguís hablando con el asistente. ¿En qué más podemos ayudarte?',
+    timeout: 'Todavía no hay un asesor libre para responderte. Si preferís no esperar, podés continuar por WhatsApp y te respondemos lo antes posible.',
     offline: 'En este momento nuestro equipo no está disponible. Podés continuar por WhatsApp y te responderemos lo antes posible.',
   },
   whatsapp: {

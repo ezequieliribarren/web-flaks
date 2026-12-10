@@ -64,6 +64,10 @@
     '.msg.bot{align-self:flex-start;background:#26203a;border-bottom-left-radius:4px}',
     '.msg.visitor{align-self:flex-end;background:#00ff7f;color:#130f1e;font-weight:500;border-bottom-right-radius:4px}',
     '.msg.operator{align-self:flex-start;background:#3a3157;border-bottom-left-radius:4px}',
+    '.msg.system{align-self:center;background:transparent;color:#b9b3d0;font-size:12.5px;text-align:center;padding:2px 8px}',
+    '.msg .by{display:block;font-size:11.5px;font-weight:700;color:#00ff7f;margin-bottom:2px}',
+    '.badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#ff4d6d;color:#fff;font:700 12px/22px Inter,system-ui,sans-serif;text-align:center;padding:0 6px}',
+    '.badge[hidden]{display:none}',
     '.opts{align-self:stretch;display:flex;flex-direction:column;gap:8px;margin-top:2px}',
     '.opt{min-height:44px;text-align:left;padding:10px 14px;border-radius:12px;border:1.5px solid #00ff7f;background:transparent;color:#00ff7f;font-weight:600;transition:background .15s,color .15s}',
     '.opt:hover,.opt:focus-visible{background:#00ff7f;color:#130f1e}',
@@ -105,13 +109,14 @@
     '<form class="form" autocomplete="off"><label class="sr" for="fbq">Escribí tu mensaje</label><input id="fbq" name="q" maxlength="500" placeholder="Escribí tu consulta…" enterkeyhint="send"><button type="submit" aria-label="Enviar">' + ICON_SEND + '</button></form>' +
     '<div class="foot">Al chatear aceptás nuestra <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</div>' +
     '</section>' +
-    '<button type="button" class="launcher" aria-label="Abrir chat con FlaksBot" aria-expanded="false">' + ICON_CHAT + '</button></div>';
+    '<button type="button" class="launcher" aria-label="Abrir chat con FlaksBot" aria-expanded="false">' + ICON_CHAT + '<span class="badge" hidden></span></button></div>';
 
   var $ = function (s) { return root.querySelector(s); };
   var launcher = $('.launcher'), panel = $('.panel'), log = $('.log'), hint = $('.hint'), form = $('.form'), input = $('.form input');
-  var dot = $('.dot'), avail = $('.avail');
+  var dot = $('.dot'), avail = $('.avail'), badge = $('.badge');
 
-  var S = { started: false, starting: false, busy: false, conv: null, visitor: null, lastId: 0, leadTracked: false, convTracked: false, hasVisitorMsg: false };
+  var S = { started: false, starting: false, busy: false, conv: null, visitor: null, lastId: 0, leadTracked: false, convTracked: false, hasVisitorMsg: false, live: false, polling: false, unread: 0 };
+  var pollTimer = null, lastActivity = Date.now();
 
   function api(path, body) {
     var payload = Object.assign({ key: KEY, flow: FLOW, visitor: S.visitor, conversation: S.conv }, body);
@@ -124,7 +129,10 @@
   function clearOptions() { var o = log.querySelectorAll('.opts'); for (var i = 0; i < o.length; i++) o[i].remove(); }
 
   function render(m, interactive) {
-    var b = el('div', 'msg ' + (m.sender === 'visitor' ? 'visitor' : m.sender === 'operator' ? 'operator' : 'bot'), m.body);
+    var kind = m.sender === 'visitor' ? 'visitor' : m.sender === 'operator' ? 'operator' : m.sender === 'system' ? 'system' : 'bot';
+    var b = el('div', 'msg ' + kind);
+    if (kind === 'operator' && m.name) b.appendChild(el('span', 'by', m.name));
+    b.appendChild(document.createTextNode(m.body));
     log.appendChild(b);
     if (m.link && /^https:\/\/wa\.me\/\d+\?text=/.test(m.link.url)) {
       var a = el('a', 'wa', m.link.label);
@@ -152,8 +160,34 @@
     if (!st) return;
     var on = st.operators > 0;
     dot.className = 'dot' + (on ? ' on' : '');
-    avail.textContent = on ? 'Equipo disponible ahora' : 'Asistente comercial de FLAKS';
+    avail.textContent = st.attention === 'human_active' ? 'Conversando con el equipo' : on ? 'Equipo disponible ahora' : 'Asistente comercial de FLAKS';
+    S.live = !!st.live && !st.closed;
   }
+
+  // ---- Respuestas de un asesor: consulta periódica (el hosting no admite WebSockets) ----
+  // 3 s con la charla activa, 8 s si lleva un rato quieta, 30 s con la pestaña oculta o el chat cerrado.
+  function pollDelay() { return document.hidden || panel.hidden ? 30000 : Date.now() - lastActivity < 120000 ? 3000 : 8000; }
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    if (S.started && S.live) pollTimer = setTimeout(poll, pollDelay());
+  }
+  function poll() {
+    if (S.busy || S.polling) return schedulePoll();
+    S.polling = true;
+    api('/poll', { since: S.lastId }).then(function (j) {
+      if (!j.ok) { if (j.status === 404) S.live = false; return; }
+      var fresh = (j.messages || []).filter(function (m) { return m.id > S.lastId; });
+      fresh.forEach(function (m) { S.lastId = Math.max(S.lastId, m.id); });
+      var shown = fresh.filter(function (m) { return m.sender !== 'visitor'; }); // lo que escribió el visitante ya está en pantalla
+      shown.forEach(function (m) { render(m, false); });
+      if (shown.length) {
+        lastActivity = Date.now(); scroll();
+        if (panel.hidden) { S.unread += shown.length; badge.textContent = S.unread > 9 ? '9+' : String(S.unread); badge.hidden = false; launcher.setAttribute('aria-label', 'Abrir chat con FlaksBot (' + S.unread + ' mensajes nuevos)'); }
+      }
+      setState(j.state);
+    }).catch(function () {}).then(function () { S.polling = false; schedulePoll(); });
+  }
+  document.addEventListener('visibilitychange', schedulePoll);
 
   // Muestra mensajes del bot de a uno, con el indicador "escribiendo…".
   function playBot(msgs) {
@@ -203,6 +237,7 @@
       msgs.forEach(function (m, i) { if (m.options) lastWithOpts = i; });
       msgs.forEach(function (m, i) { S.lastId = Math.max(S.lastId, m.id); render(m, i === lastWithOpts && i === msgs.length - 1); });
       scroll();
+      schedulePoll();
     }).catch(function (e) {
       S.starting = false;
       showError();
@@ -211,7 +246,7 @@
 
   function send(action) {
     if (S.busy || !S.started) return;
-    S.busy = true;
+    S.busy = true; lastActivity = Date.now();
     clearOptions();
     var tmp = null;
     if (action.type === 'text') { tmp = { sender: 'visitor', body: action.text, id: 0 }; render(tmp, false); scroll(); }
@@ -226,7 +261,7 @@
         if (j.state && j.state.attention === 'pending_operator') track('flaksbot_human_requested');
         if (action.type === 'option' && /^(need|ind|goal)_/.test(action.id) && !S.leadTracked) { S.leadTracked = true; track('flaksbot_lead_captured', { flaksbot_step: action.id.split('_')[0] }); }
       });
-    }).catch(function () { showError(); }).then(function () { S.busy = false; });
+    }).catch(function () { showError(); }).then(function () { S.busy = false; schedulePoll(); });
   }
 
   // Al tocar un botón, el mensaje del visitante se agrega de inmediato (antes de la respuesta del servidor).
@@ -238,6 +273,7 @@
   function open() {
     hint.hidden = true; store('s', SS.hint, '1');
     panel.hidden = false; launcher.setAttribute('aria-expanded', 'true'); launcher.setAttribute('aria-label', 'Cerrar chat con FlaksBot');
+    S.unread = 0; badge.hidden = true; lastActivity = Date.now(); schedulePoll(); scroll();
     store('s', SS.open, '1');
     track('flaksbot_open');
     start().then(function () { setTimeout(function () { input.focus({ preventScroll: true }); }, 50); });
