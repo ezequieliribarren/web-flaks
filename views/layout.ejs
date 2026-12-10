@@ -14,6 +14,7 @@
 </main>
 <% if (locals.isService) { %><%- include('partials/footer-service') %><% } else { %><%- include('partials/footer') %><% } %>
 <%- include('partials/wa-float') %>
+<% if (locals.flaksbot) { %><script src="/flaksbot/widget.js" data-key="<%= flaksbot.key %>" data-flow="<%= flaksbot.flow %>" data-hint="<%= flaksbot.hint %>" data-offset-bottom="96" data-offset-bottom-mobile="150" nonce="<%= nonce %>" defer></script><% } %>
 <div class="cursor" aria-hidden="true" data-cursor></div>
 </body>
 </html>

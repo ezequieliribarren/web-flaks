@@ -2,6 +2,7 @@ const express = require('express');
 const { site, services, faq, projects, chapters, reviews, social, projectsForPage } = require('../lib/content');
 const seo = require('../lib/seo');
 const { posts } = require('./blog');
+const flaksbotLanding = require('../flaksbot/flows/landing-page');
 
 const router = express.Router();
 
@@ -54,6 +55,11 @@ for (const slug of Object.keys(services.pages)) {
       isService: true,
       page,
       others,
+      // FlaksBot solo en la landing de "Landing page", y solo si está configurado (clave pública + base de datos).
+      flaksbot:
+        slug === 'landing-page' && process.env.FLAKSBOT_SITE_KEY && require('../flaksbot/db/pool').configured()
+          ? { key: process.env.FLAKSBOT_SITE_KEY, flow: flaksbotLanding.key, hint: flaksbotLanding.hint }
+          : null,
       waText: `Hola FLAKS! Quiero consultar por ${page.name.toLowerCase()}.`,
       faqItems: faq[slug],
       portfolio,

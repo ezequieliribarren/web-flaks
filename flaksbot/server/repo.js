@@ -138,6 +138,92 @@ function forTenant(tenantId) {
       },
     },
 
+    // ---- Chat del visitante (todo filtrado por tenant_id) ----
+    chat: {
+      async visitorByToken(token) {
+        const rows = await db.query('SELECT * FROM visitors WHERE tenant_id = ? AND token_hash = ? LIMIT 1', [tid, sec.sha256(String(token))]);
+        return rows[0] || null;
+      },
+      async createVisitor({ token, url, referrer, utm, channel, ip, userAgent }) {
+        const r = await db.query(
+          'INSERT INTO visitors (tenant_id, token_hash, first_url, referrer, utm, channel, ip_hash, user_agent) VALUES (?,?,?,?,?,?,?,?)',
+          [tid, sec.sha256(token), url ?? null, referrer ?? null, json(utm), channel ?? null, ip ? sec.hashIp(ip) : null, String(userAgent || '').slice(0, 255)]
+        );
+        return r.insertId;
+      },
+      touchVisitor: (id) => db.query('UPDATE visitors SET last_seen_at = UTC_TIMESTAMP() WHERE tenant_id = ? AND id = ?', [tid, id]),
+
+      // Conversación abierta más reciente del visitante (últimas 24 h).
+      async openConversation(visitorId) {
+        const rows = await db.query(
+          `SELECT * FROM conversations WHERE tenant_id = ? AND visitor_id = ? AND closed_at IS NULL
+              AND last_activity_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 24 HOUR) ORDER BY id DESC LIMIT 1`,
+          [tid, visitorId]
+        );
+        return rows[0] || null;
+      },
+      async createConversation({ visitorId, startUrl }) {
+        const pid = sec.publicId();
+        const r = await db.query('INSERT INTO conversations (tenant_id, public_id, visitor_id, start_url) VALUES (?,?,?,?)', [tid, pid, visitorId, startUrl ?? null]);
+        return { id: r.insertId, publicId: pid };
+      },
+      // La conversación solo se resuelve si pertenece a la empresa Y al visitante que presenta su token.
+      async conversationFor(publicId, visitorId) {
+        const rows = await db.query('SELECT * FROM conversations WHERE tenant_id = ? AND public_id = ? AND visitor_id = ? LIMIT 1', [tid, String(publicId), visitorId]);
+        return rows[0] || null;
+      },
+      setConversation(id, fields) {
+        const allowed = ['lead_id', 'attention_status', 'handler', 'human_requested_at', 'closed_at'];
+        const keys = Object.keys(fields).filter((k) => allowed.includes(k));
+        if (!keys.length) return Promise.resolve();
+        return db.query(
+          `UPDATE conversations SET ${keys.map((k) => `${k} = ?`).join(', ')}, last_activity_at = UTC_TIMESTAMP() WHERE tenant_id = ? AND id = ?`,
+          [...keys.map((k) => fields[k]), tid, id]
+        );
+      },
+      async addMessage(conversationId, sender, body, meta = null) {
+        const r = await db.query('INSERT INTO messages (tenant_id, conversation_id, sender, body, meta) VALUES (?,?,?,?,?)', [
+          tid, conversationId, sender, String(body).slice(0, 4000), json(meta),
+        ]);
+        return r.insertId;
+      },
+      messages: (conversationId, afterId = 0) =>
+        db.query(
+          'SELECT id, sender, body, meta, created_at FROM messages WHERE tenant_id = ? AND conversation_id = ? AND id > ? AND sender <> ? ORDER BY id LIMIT 300',
+          [tid, conversationId, afterId, 'note']
+        ),
+      async messageCount(conversationId) {
+        const rows = await db.query('SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id = ?', [tid, conversationId]);
+        return Number(rows[0].n);
+      },
+      async lead(id) {
+        const rows = await db.query('SELECT * FROM leads WHERE tenant_id = ? AND id = ? LIMIT 1', [tid, id]);
+        return rows[0] || null;
+      },
+      updateLead: (id, f) =>
+        db.query('UPDATE leads SET need = ?, industry = ?, service = ?, answers = ?, summary = ? WHERE tenant_id = ? AND id = ?', [
+          f.need ?? null, f.industry ?? null, f.service ?? null, json(f.answers), f.summary ?? null, tid, id,
+        ]),
+      async createHandoff({ conversationId, leadId, summary, messageText }) {
+        const r = await db.query('INSERT INTO whatsapp_handoffs (tenant_id, conversation_id, lead_id, summary, message_text) VALUES (?,?,?,?,?)', [
+          tid, conversationId, leadId ?? null, summary ?? null, messageText ?? null,
+        ]);
+        return r.insertId;
+      },
+      // Registra el clic (nunca lo cuenta como contacto concretado).
+      markWhatsappClick: (conversationId) =>
+        db.query(
+          'UPDATE whatsapp_handoffs SET clicked_at = COALESCE(clicked_at, UTC_TIMESTAMP()) WHERE tenant_id = ? AND conversation_id = ? ORDER BY id DESC LIMIT 1',
+          [tid, conversationId]
+        ),
+      addEvent: (conversationId, type, meta = null) =>
+        db.query('INSERT INTO events (tenant_id, conversation_id, type, meta) VALUES (?,?,?,?)', [tid, conversationId ?? null, type, json(meta)]),
+      async operatorsAvailable() {
+        const rows = await db.query("SELECT COUNT(*) AS n FROM users WHERE tenant_id = ? AND is_active = 1 AND available = 1 AND role IN ('admin','operator')", [tid]);
+        return Number(rows[0].n);
+      },
+    },
+
     audit: (userId, action, { entity = null, entityId = null, meta = null, ip = null } = {}) =>
       db.query('INSERT INTO audit_log (tenant_id, user_id, action, entity, entity_id, meta, ip_hash) VALUES (?,?,?,?,?,?,?)', [
         tid, userId ?? null, action, entity, entityId === null ? null : String(entityId), json(meta), ip ? sec.hashIp(ip) : null,
