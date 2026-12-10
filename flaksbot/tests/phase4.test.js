@@ -186,6 +186,13 @@ test('conversación ya atendida: otro operador no la pisa; un administrador pued
   assert.equal((await adm('POST', `/conversations/${id}/take`, { who: ctx.admin, body: { force: true } })).status, 200);
   assert.equal((await adm('POST', `/conversations/${id}/take`, { who: ctx.ana, body: {} })).status, 409, 'ahora la tiene el administrador');
   await adm('POST', `/conversations/${id}/take`, { who: ctx.ana, body: { force: false } });
+
+  // Asignada a un usuario que ya no existe (p. ej. borrado): cuenta como libre y cualquier operador la toma.
+  await db.query('UPDATE conversations SET assigned_user_id = 99999999 WHERE public_id = ?', [id]);
+  const listed = await adm('GET', '/conversations?filter=open', { who: ctx.beto });
+  assert.equal(listed.json.conversations.find((c) => c.id === id).assignedId, null);
+  assert.equal((await adm('POST', `/conversations/${id}/take`, { who: ctx.beto, body: {} })).status, 200);
+  assert.equal((await adm('POST', `/conversations/${id}/take`, { who: ctx.admin, body: { force: true } })).status, 200);
 });
 
 test('el operador ve todo el historial (visitante, bot, sistema, operador) y lo leído se limpia', async () => {

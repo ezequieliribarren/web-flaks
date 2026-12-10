@@ -227,8 +227,9 @@ function forTenant(tenantId) {
       async take(conversationId, userId, force = false) {
         const r = await db.query(
           `UPDATE conversations SET assigned_user_id = ?, handler = 'human', attention_status = 'human_active', taken_at = COALESCE(taken_at, UTC_TIMESTAMP()), last_activity_at = UTC_TIMESTAMP()
-            WHERE tenant_id = ? AND id = ? AND closed_at IS NULL AND (assigned_user_id IS NULL OR assigned_user_id = ? OR ?)`,
-          [userId, tid, conversationId, userId, force ? 1 : 0]
+            WHERE tenant_id = ? AND id = ? AND closed_at IS NULL AND (assigned_user_id IS NULL OR assigned_user_id = ? OR ?
+                   OR NOT EXISTS (SELECT 1 FROM users u WHERE u.id = conversations.assigned_user_id AND u.tenant_id = ?))`,
+          [userId, tid, conversationId, userId, force ? 1 : 0, tid]
         );
         return r.affectedRows === 1;
       },

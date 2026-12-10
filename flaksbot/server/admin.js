@@ -133,7 +133,7 @@ router.post(
 const OPERATORS = ['superadmin', 'admin', 'operator'];
 const opMessage = (m) => ({ id: m.id, sender: m.sender, body: m.body, name: m.user_name || null, at: m.created_at });
 const convView = (c) => ({
-  id: c.public_id, status: c.attention_status, handler: c.handler, assignedTo: c.assigned_name || null, assignedId: c.assigned_user_id,
+  id: c.public_id, status: c.attention_status, handler: c.handler, assignedTo: c.assigned_name || null, assignedId: c.assigned_name ? c.assigned_user_id : null, // asignada a un usuario que ya no existe = libre
   unread: c.unread_operator, humanRequestedAt: c.human_requested_at, lastActivityAt: c.last_activity_at, startedAt: c.started_at,
   closed: !!c.closed_at, summary: c.summary || null, need: c.need || null, leadId: c.lead_public_id || null, lastMessage: c.last_message || null,
 });
