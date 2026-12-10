@@ -130,6 +130,8 @@ app.use(require('./routes/contact'));
 app.use(require('./routes/pages'));
 app.use(require('./routes/recursos'));
 app.use(require('./routes/blog'));
+// FlaksBot (chat comercial): solo se activa si hay base de datos configurada (FLAKSBOT_DB_*).
+if (require('./flaksbot/db/pool').configured()) app.use(require('./flaksbot/server')());
 
 // 6) 404 y errores.
 app.use((req, res) => {
