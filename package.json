@@ -20,6 +20,7 @@
     "capture:social": "node scripts/capture-social.mjs",
     "flaksbot:migrate": "node flaksbot/db/migrate.js",
     "flaksbot:superadmin": "node flaksbot/scripts/create-superadmin.js",
+    "flaksbot:user": "node flaksbot/scripts/create-user.js",
     "flaksbot:seed": "node flaksbot/scripts/seed-flaks.js",
     "test:flaksbot": "node --test --test-concurrency=1 flaksbot/tests/"
   },
