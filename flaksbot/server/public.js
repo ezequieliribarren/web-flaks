@@ -1,0 +1,137 @@
+// API pública del widget: /flaksbot/api/public/*
+// Sin cookies ni sesión. Cada pedido debe llegar desde un dominio autorizado de la empresa (cabecera Origin).
+// Solo hay dos acciones: /config (a qué WhatsApp derivar) y /lead (guardar nombre, rubro y número).
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const db = require('../db/pool');
+const repo = require('./repo');
+
+const CONSENT_TEXT = 'Aceptó la política de privacidad al enviar el formulario del asistente.';
+
+const router = express.Router();
+const fail = (res, status, error) => res.status(status).json({ ok: false, error });
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+// ---- CORS: solo orígenes que figuran como dominio autorizado de alguna empresa ----
+let domainCache = { at: 0, set: new Set() };
+async function knownDomains() {
+  if (Date.now() - domainCache.at > 60_000) {
+    const rows = await db.query('SELECT DISTINCT domain FROM tenant_domains');
+    domainCache = { at: Date.now(), set: new Set(rows.map((r) => r.domain)) };
+  }
+  return domainCache.set;
+}
+const hostOf = (origin) => {
+  try {
+    return new URL(origin).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+};
+
+router.use(
+  wrap(async (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      const host = hostOf(origin);
+      if (host && (await knownDomains()).has(host)) {
+        res.set({
+          'Access-Control-Allow-Origin': origin,
+          Vary: 'Origin',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '600',
+        });
+      }
+    }
+    res.set('Cache-Control', 'no-store');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  })
+);
+router.use(express.json({ limit: '10kb' }));
+
+const limit = (max) =>
+  rateLimit({
+    windowMs: 10 * 60 * 1000,
+    limit: Number(process.env.FLAKSBOT_PUBLIC_LIMIT) || max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { ok: false, error: 'Demasiados intentos. Probá de nuevo en unos minutos.' },
+  });
+
+// Resuelve empresa + origen autorizado. Devuelve null (y responde) si algo no cierra.
+async function resolveTenant(req, res) {
+  const key = str(req.body?.key, 40);
+  const tenant = key ? await repo.tenants.getBySiteKey(key) : null;
+  if (!tenant || tenant.status !== 'active') {
+    fail(res, 404, 'Asistente no disponible.');
+    return null;
+  }
+  const host = req.headers.origin ? hostOf(req.headers.origin) : null;
+  const domains = (await repo.tenants.domains(tenant.id)).map((d) => d.domain);
+  if (!host || !domains.includes(host)) {
+    fail(res, 403, 'Dominio no autorizado.');
+    return null;
+  }
+  return tenant;
+}
+
+// ---- Datos para armar el pase a WhatsApp ----
+router.post(
+  '/config',
+  limit(300),
+  wrap(async (req, res) => {
+    const tenant = await resolveTenant(req, res);
+    if (!tenant) return;
+    const phone = String(tenant.whatsapp || '').replace(/\D/g, '');
+    if (!phone) return fail(res, 404, 'Asistente no disponible.');
+    res.json({ ok: true, whatsapp: phone });
+  })
+);
+
+// ---- Guardar el prospecto ----
+router.post(
+  '/lead',
+  limit(20),
+  wrap(async (req, res) => {
+    const tenant = await resolveTenant(req, res);
+    if (!tenant) return;
+
+    // Campo señuelo: una persona no lo ve ni lo completa; un robot sí. Se responde "ok" sin guardar nada.
+    if (str(req.body?.website, 100)) return res.json({ ok: true });
+
+    const name = str(req.body?.name, 80);
+    const industry = str(req.body?.business, 120);
+    const phone = String(req.body?.phone ?? '').replace(/\D/g, '');
+    if (name.length < 2) return fail(res, 400, 'Escribí tu nombre.');
+    if (industry.length < 2) return fail(res, 400, 'Contanos a qué te dedicás.');
+    if (phone.length < 8 || phone.length > 15) return fail(res, 400, 'Revisá el número de WhatsApp (solo números, con código de área).');
+
+    const utm = {};
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) if (req.body?.utm?.[k]) utm[k] = str(req.body.utm[k], 100);
+    let page = str(req.body?.page, 300);
+    try {
+      page = new URL(page).pathname; // solo la ruta: se descarta cualquier parámetro de la URL
+    } catch {
+      page = '';
+    }
+    const lead = await repo.forTenant(Number(tenant.id)).leads.capture({
+      name,
+      industry,
+      phone,
+      answers: { page, ...(Object.keys(utm).length ? { utm } : {}) },
+      consentText: CONSENT_TEXT,
+    });
+    res.status(lead.duplicate ? 200 : 201).json({ ok: true });
+  })
+);
+
+router.use((err, req, res, next) => {
+  console.error('[flaksbot:public]', err);
+  if (res.headersSent) return next(err);
+  fail(res, err.type === 'entity.parse.failed' ? 400 : 500, err.type === 'entity.parse.failed' ? 'JSON inválido.' : 'Error interno.');
+});
+
+module.exports = router;

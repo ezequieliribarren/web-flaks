@@ -13,7 +13,9 @@
 <%- body %>
 </main>
 <% if (locals.isService) { %><%- include('partials/footer-service') %><% } else { %><%- include('partials/footer') %><% } %>
-<%- include('partials/wa-float') %>
+<% if (locals.flaksbot) { %><%# Enlace oculto: el widget lo "toca" al enviar, así GTM/GA4 siguen midiendo el clic como el WhatsApp flotante de siempre (clase gtm-wa-flotante). %>
+<a class="gtm-wa-flotante" data-wa="float" data-flaksbot-wa href="<%= wa(locals.waText) %>" target="_blank" rel="noopener" hidden tabindex="-1" aria-hidden="true"></a>
+<script src="/flaksbot/widget.js" data-key="<%= flaksbot.key %>" data-whatsapp="<%= whatsapp %>" data-wa-text="<%= locals.waText %>" data-offset-bottom="24" data-offset-bottom-mobile="<%= (locals.isService || locals.isResource) ? 96 : 20 %>" nonce="<%= nonce %>" defer></script><% } else { %><%- include('partials/wa-float') %><% } %>
 <div class="cursor" aria-hidden="true" data-cursor></div>
 </body>
 </html>

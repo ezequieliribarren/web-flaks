@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>FlaksBot · Prospectos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#130f1e;color:#f4f2fa}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #00ff7f;outline-offset:2px}
+[hidden]{display:none!important}
+.btn{min-height:40px;padding:0 16px;border-radius:10px;border:1.5px solid #00ff7f;background:transparent;color:#00ff7f;font-weight:600}
+.btn:hover{background:#00ff7f;color:#130f1e}
+.btn.solid{background:#00ff7f;color:#130f1e}
+#login{max-width:360px;margin:12vh auto;padding:24px;background:#1d1830;border:1px solid #3d3656;border-radius:16px}
+#login h1{margin:0 0 4px;font-size:22px}
+#login label{display:block;margin:14px 0 4px;font-size:13px;color:#d6d1e6}
+#login input{width:100%;min-height:44px;border-radius:10px;border:1px solid #4a4266;background:#130f1e;color:#fff;padding:0 12px}
+#login .btn{width:100%;margin-top:18px}
+.err{color:#ff8fa3;font-size:13.5px;min-height:20px;margin-top:10px}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#332e46;border-bottom:1px solid #4a4266;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;flex:1}
+.who{font-size:13px;color:#d6d1e6}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #4a4266;background:transparent;color:#e6e2f3;font-size:14px}
+.tabs button[aria-selected=true]{background:#00ff7f;border-color:#00ff7f;color:#130f1e;font-weight:700}
+.row{display:grid;grid-template-columns:96px 70px minmax(110px,1.2fr) minmax(130px,1fr) minmax(120px,1.5fr) 110px;gap:10px;align-items:center;padding:11px 12px;border-bottom:1px solid #2a2440}
+.row.th{font-size:12.5px;color:#a9a3bf;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #3d3656}
+.row.done{opacity:.6}
+.row .name{font-weight:700;overflow-wrap:anywhere}
+.row .biz{overflow-wrap:anywhere;color:#d6d1e6}
+.row a{color:#00ff7f;font-weight:600;text-decoration:none;white-space:nowrap}
+.row a:hover{text-decoration:underline}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#00ff7f}
+.empty{padding:36px 12px;color:#a9a3bf;text-align:center}
+@media (max-width:760px){
+  .row.th{display:none}
+  .row{grid-template-columns:1fr 1fr;gap:4px 12px}
+  .row .name{grid-column:1/-1;font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>FlaksBot</h1>
+  <p style="margin:0;color:#b9b3d0">Prospectos</p>
+  <form id="loginForm" autocomplete="on">
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+    <label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn solid" type="submit">Ingresar</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>FlaksBot · Prospectos</h1>
+    <span class="who" id="who"></span>
+    <button class="btn" id="logout">Salir</button>
+  </header>
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Filtrar prospectos">
+      <button role="tab" data-f="new" aria-selected="true">Por contactar <span id="cNew"></span></button>
+      <button role="tab" data-f="contacted" aria-selected="false">Contactados</button>
+      <button role="tab" data-f="" aria-selected="false">Todos</button>
+    </div>
+    <div class="row th" aria-hidden="true"><span>Fecha</span><span>Hora</span><span>Nombre</span><span>WhatsApp</span><span>Rubro</span><span>Contactado</span></div>
+    <div id="list" aria-live="polite"></div>
+  </div>
+</div>
+<script src="/flaksbot/panel.js" nonce="{{nonce}}"></script>
+</body>
+</html>

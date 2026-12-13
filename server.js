@@ -106,6 +106,8 @@ app.use((req, res, next) => {
     toJsonLd,
     gtmId: GTM_ID,
     clarityId: process.env.CLARITY_ID || '',
+    // FlaksBot reemplaza al WhatsApp flotante en todo el sitio, y solo si está configurado (clave pública + base de datos).
+    flaksbot: process.env.FLAKSBOT_SITE_KEY && require('./flaksbot/db/pool').configured() ? { key: process.env.FLAKSBOT_SITE_KEY } : null,
     isProd: process.env.NODE_ENV === 'production',
     bookingUrl: process.env.BOOKING_URL || site.bookingUrl || wa('Hola FLAKS! Quiero agendar una llamada.'),
     gtmCode: '',
@@ -130,6 +132,8 @@ app.use(require('./routes/contact'));
 app.use(require('./routes/pages'));
 app.use(require('./routes/recursos'));
 app.use(require('./routes/blog'));
+// FlaksBot (chat comercial): solo se activa si hay base de datos configurada (FLAKSBOT_DB_*).
+if (require('./flaksbot/db/pool').configured()) app.use(require('./flaksbot/server')());
 
 // 6) 404 y errores.
 app.use((req, res) => {
