@@ -1,6 +1,8 @@
 /*! FlaksBot widget — https://flaks.com.ar
  * Instalación: <script src="https://flaks.com.ar/flaksbot/widget.js" data-key="CLAVE_PUBLICA" async></script>
- * Atributos opcionales: data-flow, data-hint, data-offset-bottom (px), data-offset-bottom-mobile (px).
+ * Atributos opcionales: data-whatsapp (número, solo dígitos), data-wa-text (mensaje base para WhatsApp),
+ *   data-offset-bottom (px), data-offset-bottom-mobile (px).
+ * Hace una sola cosa: pide nombre, rubro y número, guarda el prospecto y abre WhatsApp.
  * Vive en un Shadow DOM: no hereda ni pisa los estilos de la página. No guarda datos personales en el navegador. */
 (function () {
   'use strict';
@@ -11,304 +13,159 @@
   window.__flaksbot = true;
 
   var API = (script.getAttribute('data-api') || new URL(script.src, location.href).origin) + '/flaksbot/api/public';
-  var FLOW = script.getAttribute('data-flow') || 'landing-page';
-  var HINT = script.getAttribute('data-hint') || '';
   var OFFSET = parseInt(script.getAttribute('data-offset-bottom'), 10) || 24;
   var OFFSET_M = parseInt(script.getAttribute('data-offset-bottom-mobile'), 10) || OFFSET;
-  var LS = { visitor: 'flaksbot_v', conv: 'flaksbot_c' };
-  var SS = { open: 'flaksbot_open', hint: 'flaksbot_hint' };
+  var BASE_TEXT = script.getAttribute('data-wa-text') || 'Hola! Quiero consultar.';
+  var WA_NUMBER = String(script.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
 
-  function store(kind, k, v) {
-    try {
-      var s = kind === 'l' ? localStorage : sessionStorage;
-      if (v === undefined) return s.getItem(k);
-      if (v === null) s.removeItem(k);
-      else s.setItem(k, v);
-    } catch (e) {}
-    return null;
-  }
-
-  // ---- Medición: solo ids de flujo/paso, nunca nombres, teléfonos, emails ni textos de la conversación ----
+  // ---- Medición: solo eventos, nunca nombres, teléfonos ni rubros ----
   function track(name, params) {
-    try {
-      (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name, flaksbot_flow: FLOW }, params || {}));
-    } catch (e) {}
+    try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, params || {})); } catch (e) {}
   }
 
   var CSS = [
     ':host{all:initial}',
     '*{box-sizing:border-box}',
     '.fb{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;color:#f4f2fa}',
-    '.fb button{font:inherit;cursor:pointer}',
+    '.fb button,.fb input{font:inherit}',
+    '.fb button{cursor:pointer}',
     '.fb :focus-visible{outline:3px solid #00ff7f;outline-offset:2px}',
-    '.launcher{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:' + OFFSET + 'px;z-index:2147483000;width:60px;height:60px;border-radius:50%;border:2px solid #00ff7f;background:#332e46;color:#00ff7f;display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(19,15,30,.7),0 4px 12px rgba(0,0,0,.35);transition:transform .25s ease}',
-    '.launcher:hover{transform:scale(1.07)}',
-    '.launcher svg{width:28px;height:28px}',
-    '.hint{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:' + (OFFSET + 72) + 'px;z-index:2147483000;max-width:min(300px,calc(100vw - 32px));background:#fff;color:#130f1e;border-radius:14px 14px 4px 14px;padding:12px 34px 12px 14px;box-shadow:0 12px 32px -10px rgba(19,15,30,.55);font-weight:600;font-size:14px;animation:pop .35s ease both}',
-    '.hint button.txt{all:unset;cursor:pointer;display:block}',
-    '.hint .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#4b4560;font-size:18px;line-height:1}',
-    '.panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:' + (OFFSET + 72) + 'px;z-index:2147483001;width:min(380px,calc(100vw - 32px));height:min(600px,calc(100dvh - ' + (OFFSET + 96) + 'px));display:flex;flex-direction:column;background:#130f1e;border:1px solid #3d3656;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px -12px rgba(0,0,0,.65);animation:pop .25s ease both}',
-    '.panel[hidden],.hint[hidden]{display:none}',
-    '.head{display:flex;align-items:center;gap:10px;padding:14px 14px;background:#332e46;border-bottom:1px solid #4a4266}',
-    '.avatar{flex:none;width:38px;height:38px;border-radius:50%;background:#00ff7f;color:#130f1e;display:grid;place-items:center;font-weight:800;font-family:Archivo,Inter,system-ui,sans-serif}',
+    '.launcher{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:' + OFFSET + 'px;z-index:2147483000;width:60px;height:60px;border-radius:50%;border:0;background:#00ff7f;color:#0e0a1f;display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,255,127,.55),0 4px 12px rgba(0,0,0,.35);transition:transform .35s ease}',
+    '.launcher:hover{transform:scale(1.08) rotate(-6deg)}',
+    '.launcher svg{width:30px;height:30px}',
+    '.tip{position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 72px);bottom:' + (OFFSET + 14) + 'px;z-index:2147483000;white-space:nowrap;padding:.5em .9em;border-radius:10px;background:#f4f2fa;color:#0e0a1f;font-weight:600;font-size:14px;opacity:0;transform:translateX(8px);pointer-events:none;transition:opacity .25s,transform .25s}',
+    '.launcher:hover+.tip,.launcher:focus-visible+.tip{opacity:1;transform:none}',
+    '.panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:' + (OFFSET + 72) + 'px;z-index:2147483001;width:min(370px,calc(100vw - 32px));max-height:calc(100dvh - ' + (OFFSET + 92) + 'px);overflow-y:auto;display:flex;flex-direction:column;background:#130f1e;border:1px solid #3d3656;border-radius:18px;box-shadow:0 24px 60px -12px rgba(0,0,0,.65);animation:pop .25s ease both}',
+    '.panel[hidden]{display:none}',
+    '.head{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 14px;background:#332e46;border-bottom:1px solid #4a4266;position:sticky;top:0}',
+    '.av{flex:none;width:40px;height:40px;display:block}',
+    '.av svg{width:100%;height:100%;display:block}',
     '.who{flex:1;min-width:0}',
     '.who b{display:block;font-family:Archivo,Inter,system-ui,sans-serif;font-size:16px;font-weight:700;color:#fff}',
     '.who span{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#d6d1e6}',
-    '.dot{width:8px;height:8px;border-radius:50%;background:#8b86a0}',
-    '.dot.on{background:#00ff7f}',
-    '.close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:22px}',
+    '.dot{width:8px;height:8px;border-radius:50%;background:#00ff7f}',
+    '.close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:24px;line-height:1}',
     '.close:hover{background:rgba(255,255,255,.1)}',
-    '.log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;overscroll-behavior:contain}',
-    '.log{scrollbar-width:thin;scrollbar-color:#4a4266 transparent}',
-    '.msg{max-width:86%;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}',
-    '.msg.bot{align-self:flex-start;background:#26203a;border-bottom-left-radius:4px}',
-    '.msg.visitor{align-self:flex-end;background:#00ff7f;color:#130f1e;font-weight:500;border-bottom-right-radius:4px}',
-    '.msg.operator{align-self:flex-start;background:#3a3157;border-bottom-left-radius:4px}',
-    '.msg.system{align-self:center;background:transparent;color:#b9b3d0;font-size:12.5px;text-align:center;padding:2px 8px}',
-    '.msg .by{display:block;font-size:11.5px;font-weight:700;color:#00ff7f;margin-bottom:2px}',
-    '.badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#ff4d6d;color:#fff;font:700 12px/22px Inter,system-ui,sans-serif;text-align:center;padding:0 6px}',
-    '.badge[hidden]{display:none}',
-    '.opts{align-self:stretch;display:flex;flex-direction:column;gap:8px;margin-top:2px}',
-    '.opt{min-height:44px;text-align:left;padding:10px 14px;border-radius:12px;border:1.5px solid #00ff7f;background:transparent;color:#00ff7f;font-weight:600;transition:background .15s,color .15s}',
-    '.opt:hover,.opt:focus-visible{background:#00ff7f;color:#130f1e}',
-    '.wa{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:999px;background:#00ff7f;color:#130f1e;font-weight:700;text-decoration:none}',
-    '.wa:hover{filter:brightness(.92)}',
-    '.typing{align-self:flex-start;display:flex;gap:4px;padding:13px 14px;background:#26203a;border-radius:16px;border-bottom-left-radius:4px}',
-    '.typing i{width:7px;height:7px;border-radius:50%;background:#b9b3d0;animation:blink 1.1s infinite ease-in-out}',
-    '.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}',
-    '.quick{display:flex;gap:8px;padding:8px 12px 0;background:#130f1e}',
-    '.quick button{flex:1;min-height:40px;border:1px solid #4a4266;border-radius:999px;background:transparent;color:#e6e2f3;font-size:13px;font-weight:600}',
-    '.quick button:hover{border-color:#00ff7f;color:#00ff7f}',
-    '.form{display:flex;gap:8px;padding:10px 12px 6px;background:#130f1e}',
-    '.form input{flex:1;min-width:0;min-height:46px;border-radius:999px;border:1px solid #4a4266;background:#1d1830;color:#fff;padding:0 16px;font:inherit}',
-    '.form input::placeholder{color:#a9a3bf}',
-    '.form button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#00ff7f;color:#130f1e;display:grid;place-items:center}',
-    '.form button svg{width:20px;height:20px}',
-    '.foot{padding:2px 14px 10px;font-size:11.5px;color:#a9a3bf;background:#130f1e}',
-    '.foot a{color:#d6d1e6}',
-    '.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+    '.body{padding:16px 14px 6px}',
+    '.say{display:flex;gap:8px;align-items:flex-end;margin-bottom:14px}',
+    '.say .av{width:28px;height:28px}',
+    '.bubble{background:#26203a;border-radius:16px;border-bottom-left-radius:4px;padding:11px 14px;font-weight:600;color:#fff}',
+    '.bubble small{display:block;margin-top:4px;font-weight:500;font-size:13px;color:#d6d1e6}',
+    'label{display:block;margin:12px 0 5px;font-size:14px;font-weight:700;color:#fff}',
+    'input.f{width:100%;min-height:46px;border-radius:12px;border:1.5px solid #4a4266;background:#1d1830;color:#fff;padding:0 14px}',
+    'input.f::placeholder{color:#a9a3bf}',
+    'input.f[aria-invalid=true]{border-color:#ff8fa3}',
+    '.err{min-height:0;margin:4px 2px 0;font-size:12.5px;color:#ff8fa3}',
+    '.trap{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}',
+    '.go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin-top:16px;border:0;border-radius:999px;background:#00ff7f;color:#0e0a1f;font-weight:800;font-size:16px;text-decoration:none}',
+    '.go:hover{filter:brightness(.92)}',
+    '.go svg{width:22px;height:22px}',
+    '.note{padding:10px 14px 14px;font-size:12px;color:#a9a3bf;text-align:center}',
+    '.note a{color:#d6d1e6}',
+    '.done{padding:4px 0 8px}',
     '@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}',
-    '@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}',
-    '@media (max-width:480px){.launcher{bottom:' + OFFSET_M + 'px}.hint{bottom:' + (OFFSET_M + 72) + 'px}.panel{right:8px;left:8px;width:auto;bottom:8px;height:min(88dvh,640px)}}',
-    '@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}'
+    '@media (max-width:480px){.launcher{bottom:' + OFFSET_M + 'px}.tip{display:none}.panel{right:8px;left:8px;width:auto;bottom:' + (OFFSET_M + 72) + 'px;max-height:calc(100dvh - ' + (OFFSET_M + 84) + 'px)}}',
+    '@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}'
   ].join('');
 
-  var ICON_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/></svg>';
-  var ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>';
+  var ICON_WA = '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16.02 3C8.84 3 3.02 8.8 3.02 15.96c0 2.29.6 4.53 1.75 6.5L3 29l6.72-1.76a13 13 0 0 0 6.3 1.6h.01c7.17 0 13-5.8 13-12.96C29.03 8.8 23.2 3 16.02 3Zm0 23.64h-.01c-1.94 0-3.85-.52-5.52-1.51l-.4-.24-3.99 1.04 1.07-3.88-.26-.4a10.7 10.7 0 0 1-1.65-5.7c0-5.95 4.85-10.8 10.8-10.8a10.8 10.8 0 0 1 10.79 10.8c0 5.95-4.85 10.7-10.83 10.7Zm5.92-8.08c-.32-.16-1.92-.95-2.22-1.06-.3-.1-.51-.16-.73.16-.21.32-.84 1.06-1.03 1.27-.19.22-.38.24-.7.08-.33-.16-1.38-.5-2.62-1.6a9.8 9.8 0 0 1-1.82-2.26c-.19-.32-.02-.5.14-.66.15-.14.33-.38.49-.56.16-.19.21-.32.32-.54.1-.21.05-.4-.03-.56-.08-.16-.73-1.75-1-2.4-.26-.63-.53-.54-.73-.55h-.62c-.21 0-.56.08-.86.4-.3.32-1.13 1.1-1.13 2.69 0 1.58 1.16 3.12 1.32 3.33.16.22 2.28 3.47 5.52 4.87.77.33 1.37.53 1.84.68.77.24 1.48.21 2.03.13.62-.09 1.92-.78 2.19-1.54.27-.76.27-1.4.19-1.54-.08-.13-.3-.21-.62-.37Z"/></svg>';
+  // Carita del bot (SVG propio, sin archivos externos).
+  var BOT = '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="20" fill="#00ff7f"/><circle cx="20" cy="6.5" r="2.2" fill="#130f1e"/><path d="M20 8.5v3.5" stroke="#130f1e" stroke-width="2" stroke-linecap="round"/><rect x="8.5" y="12" width="23" height="18" rx="6.5" fill="#130f1e"/><rect x="4.5" y="18" width="3" height="6.5" rx="1.5" fill="#130f1e"/><rect x="32.5" y="18" width="3" height="6.5" rx="1.5" fill="#130f1e"/><circle cx="15.3" cy="20" r="2.7" fill="#00ff7f"/><circle cx="24.7" cy="20" r="2.7" fill="#00ff7f"/><path d="M15.5 26h9" stroke="#00ff7f" stroke-width="2" stroke-linecap="round"/></svg>';
 
   var host = document.createElement('div');
   host.setAttribute('data-flaksbot', '');
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML =
     '<style>' + CSS + '</style><div class="fb">' +
-    '<div class="hint" hidden><button type="button" class="txt"></button><button type="button" class="x" aria-label="Cerrar mensaje">×</button></div>' +
-    '<section class="panel" role="dialog" aria-label="Chat con FlaksBot" hidden>' +
-    '<div class="head"><div class="avatar" aria-hidden="true">F</div><div class="who"><b>FlaksBot</b><span><i class="dot"></i><em style="font-style:normal" class="avail">Asistente comercial de FLAKS</em></span></div><button type="button" class="close" aria-label="Cerrar chat">×</button></div>' +
-    '<div class="log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Conversación"></div>' +
-    '<div class="quick"><button type="button" data-q="act_human">Hablar con un asesor</button><button type="button" data-q="act_wa">Ir a WhatsApp</button></div>' +
-    '<form class="form" autocomplete="off"><label class="sr" for="fbq">Escribí tu mensaje</label><input id="fbq" name="q" maxlength="500" placeholder="Escribí tu consulta…" enterkeyhint="send"><button type="submit" aria-label="Enviar">' + ICON_SEND + '</button></form>' +
-    '<div class="foot">Al chatear aceptás nuestra <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</div>' +
+    '<section class="panel" role="dialog" aria-label="Escribinos por WhatsApp" hidden>' +
+    '<div class="head"><span class="av">' + BOT + '</span><div class="who"><b>FlaksBot</b><span><i class="dot"></i>Respondemos en menos de 4 minutos</span></div><button type="button" class="close" aria-label="Cerrar">×</button></div>' +
+    '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble">Antes de pasar a WhatsApp, contanos 3 datos.<small>Así te atendemos más rápido.</small></div></div>' +
+    '<form class="form" novalidate autocomplete="on">' +
+    '<label for="fb-name">¿Cómo te llamás?</label><input class="f" id="fb-name" name="name" maxlength="80" autocomplete="given-name" placeholder="Tu nombre" required><div class="err" id="e-name" aria-live="polite"></div>' +
+    '<label for="fb-biz">¿A qué te dedicás?</label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable" required><div class="err" id="e-biz" aria-live="polite"></div>' +
+    '<label for="fb-tel">¿Cuál es tu número de WhatsApp?</label><input class="f" id="fb-tel" name="phone" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel" placeholder="Ej: 11 5555 5555" required><div class="err" id="e-tel" aria-live="polite"></div>' +
+    '<div class="trap" aria-hidden="true"><label for="fb-web">No completar</label><input id="fb-web" name="website" tabindex="-1" autocomplete="off"></div>' +
+    '<button type="submit" class="go">' + ICON_WA + '<span>Ir a WhatsApp</span></button></form>' +
+    '<div class="done" hidden></div></div>' +
+    '<div class="note">Al continuar aceptás nuestra <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</div>' +
     '</section>' +
-    '<button type="button" class="launcher" aria-label="Abrir chat con FlaksBot" aria-expanded="false">' + ICON_CHAT + '<span class="badge" hidden></span></button></div>';
+    '<button type="button" class="launcher" aria-label="Escribinos por WhatsApp" aria-expanded="false">' + ICON_WA + '</button><span class="tip" aria-hidden="true">¿Hablamos?</span></div>';
 
   var $ = function (s) { return root.querySelector(s); };
-  var launcher = $('.launcher'), panel = $('.panel'), log = $('.log'), hint = $('.hint'), form = $('.form'), input = $('.form input');
-  var dot = $('.dot'), avail = $('.avail'), badge = $('.badge');
+  var launcher = $('.launcher'), panel = $('.panel'), form = $('.form'), done = $('.done'), intro = $('.say');
 
-  var S = { started: false, starting: false, busy: false, conv: null, visitor: null, lastId: 0, leadTracked: false, convTracked: false, hasVisitorMsg: false, live: false, polling: false, unread: 0 };
-  var pollTimer = null, lastActivity = Date.now();
-
-  function api(path, body) {
-    var payload = Object.assign({ key: KEY, flow: FLOW, visitor: S.visitor, conversation: S.conv }, body);
-    return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true })
-      .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
-  }
-
-  function scroll() { log.scrollTop = log.scrollHeight; }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function clearOptions() { var o = log.querySelectorAll('.opts'); for (var i = 0; i < o.length; i++) o[i].remove(); }
-
-  function render(m, interactive) {
-    var kind = m.sender === 'visitor' ? 'visitor' : m.sender === 'operator' ? 'operator' : m.sender === 'system' ? 'system' : 'bot';
-    var b = el('div', 'msg ' + kind);
-    if (kind === 'operator' && m.name) b.appendChild(el('span', 'by', m.name));
-    b.appendChild(document.createTextNode(m.body));
-    log.appendChild(b);
-    if (m.link && /^https:\/\/wa\.me\/\d+\?text=/.test(m.link.url)) {
-      var a = el('a', 'wa', m.link.label);
-      a.href = m.link.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.addEventListener('click', function () {
-        track('flaksbot_whatsapp_click');
-        api('/wa-click', {}).catch(function () {});
-      });
-      log.appendChild(a);
-    }
-    if (m.options && m.options.length && interactive) {
-      var wrap = el('div', 'opts');
-      m.options.forEach(function (o) {
-        var btn = el('button', 'opt', o.label);
-        btn.type = 'button';
-        btn.dataset.id = o.id;
-        btn.addEventListener('click', function () { send({ type: 'option', id: o.id }); });
-        wrap.appendChild(btn);
-      });
-      log.appendChild(wrap);
-    }
-  }
-
-  function setState(st) {
-    if (!st) return;
-    var on = st.operators > 0;
-    dot.className = 'dot' + (on ? ' on' : '');
-    avail.textContent = st.attention === 'human_active' ? 'Conversando con el equipo' : on ? 'Equipo disponible ahora' : 'Asistente comercial de FLAKS';
-    S.live = !!st.live && !st.closed;
-  }
-
-  // ---- Respuestas de un asesor: consulta periódica (el hosting no admite WebSockets) ----
-  // 3 s con la charla activa, 8 s si lleva un rato quieta, 30 s con la pestaña oculta o el chat cerrado.
-  function pollDelay() { return document.hidden || panel.hidden ? 30000 : Date.now() - lastActivity < 120000 ? 3000 : 8000; }
-  function schedulePoll() {
-    clearTimeout(pollTimer);
-    if (S.started && S.live) pollTimer = setTimeout(poll, pollDelay());
-  }
-  function poll() {
-    if (S.busy || S.polling) return schedulePoll();
-    S.polling = true;
-    api('/poll', { since: S.lastId }).then(function (j) {
-      if (!j.ok) { if (j.status === 404) S.live = false; return; }
-      var fresh = (j.messages || []).filter(function (m) { return m.id > S.lastId; });
-      fresh.forEach(function (m) { S.lastId = Math.max(S.lastId, m.id); });
-      var shown = fresh.filter(function (m) { return m.sender !== 'visitor'; }); // lo que escribió el visitante ya está en pantalla
-      shown.forEach(function (m) { render(m, false); });
-      if (shown.length) {
-        lastActivity = Date.now(); scroll();
-        if (panel.hidden) { S.unread += shown.length; badge.textContent = S.unread > 9 ? '9+' : String(S.unread); badge.hidden = false; launcher.setAttribute('aria-label', 'Abrir chat con FlaksBot (' + S.unread + ' mensajes nuevos)'); }
-      }
-      setState(j.state);
-    }).catch(function () {}).then(function () { S.polling = false; schedulePoll(); });
-  }
-  document.addEventListener('visibilitychange', schedulePoll);
-
-  // Muestra mensajes del bot de a uno, con el indicador "escribiendo…".
-  function playBot(msgs) {
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return msgs.reduce(function (p, m, i) {
-      return p.then(function () {
-        S.lastId = Math.max(S.lastId, m.id);
-        var last = i === msgs.length - 1;
-        if (reduce) { render(m, last); scroll(); return; }
-        var t = el('div', 'typing'); t.setAttribute('aria-hidden', 'true');
-        t.innerHTML = '<i></i><i></i><i></i>';
-        log.appendChild(t); scroll();
-        return new Promise(function (res) { setTimeout(res, Math.min(350 + m.body.length * 6, 1100)); }).then(function () {
-          t.remove(); render(m, last); scroll();
-        });
-      });
-    }, Promise.resolve());
-  }
-
-  function showError(msg) {
-    var b = el('div', 'msg bot', msg || 'No pudimos conectarnos en este momento. Probá de nuevo en unos minutos.');
-    b.setAttribute('role', 'alert');
-    log.appendChild(b); scroll();
-  }
-
-  function start() {
-    if (S.started || S.starting) return Promise.resolve();
-    S.starting = true;
-    S.visitor = store('l', LS.visitor);
-    return fetch(API + '/start', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        key: KEY, flow: FLOW, visitor: S.visitor, page: location.origin + location.pathname,
-        referrer: document.referrer ? new URL(document.referrer).origin : '',
-        utm: (function () { var o = {}, p = new URLSearchParams(location.search); ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) { if (p.get(k)) o[k] = p.get(k); }); return o; })()
-      })
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      S.starting = false;
-      if (!j.ok) throw new Error(j.error || 'start');
-      S.started = true; S.visitor = j.visitor; S.conv = j.conversation;
-      store('l', LS.visitor, j.visitor);
-      setState(j.state);
-      var msgs = j.messages || [];
-      S.hasVisitorMsg = msgs.some(function (m) { return m.sender === 'visitor'; });
-      // Historial ya conocido: se muestra completo; solo el último mensaje conserva sus botones.
-      var lastWithOpts = -1;
-      msgs.forEach(function (m, i) { if (m.options) lastWithOpts = i; });
-      msgs.forEach(function (m, i) { S.lastId = Math.max(S.lastId, m.id); render(m, i === lastWithOpts && i === msgs.length - 1); });
-      scroll();
-      schedulePoll();
-    }).catch(function (e) {
-      S.starting = false;
-      showError();
-    });
-  }
-
-  function send(action) {
-    if (S.busy || !S.started) return;
-    S.busy = true; lastActivity = Date.now();
-    clearOptions();
-    var tmp = null;
-    if (action.type === 'text') { tmp = { sender: 'visitor', body: action.text, id: 0 }; render(tmp, false); scroll(); }
-    api('/message', { action: action }).then(function (j) {
-      if (j.status === 409 || j.status === 404) { // conversación finalizada o inexistente: empezar de nuevo
-        store('l', LS.conv, null); S.started = false; S.conv = null; log.textContent = ''; return start();
-      }
-      if (!j.ok) { showError(j.error); return; }
-      if (!S.hasVisitorMsg) { S.hasVisitorMsg = true; track('flaksbot_conversation_started'); }
-      setState(j.state);
-      return playBot(j.messages || []).then(function () {
-        if (j.state && j.state.attention === 'pending_operator') track('flaksbot_human_requested');
-        if (action.type === 'option' && /^(need|ind|goal)_/.test(action.id) && !S.leadTracked) { S.leadTracked = true; track('flaksbot_lead_captured', { flaksbot_step: action.id.split('_')[0] }); }
-      });
-    }).catch(function () { showError(); }).then(function () { S.busy = false; schedulePoll(); });
-  }
-
-  // Al tocar un botón, el mensaje del visitante se agrega de inmediato (antes de la respuesta del servidor).
-  log.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.opt');
-    if (b && !S.busy) { log.appendChild(el('div', 'msg visitor', b.textContent)); scroll(); }
-  }, true);
 
   function open() {
-    hint.hidden = true; store('s', SS.hint, '1');
-    panel.hidden = false; launcher.setAttribute('aria-expanded', 'true'); launcher.setAttribute('aria-label', 'Cerrar chat con FlaksBot');
-    S.unread = 0; badge.hidden = true; lastActivity = Date.now(); schedulePoll(); scroll();
-    store('s', SS.open, '1');
+    panel.hidden = false; launcher.setAttribute('aria-expanded', 'true');
     track('flaksbot_open');
-    start().then(function () { setTimeout(function () { input.focus({ preventScroll: true }); }, 50); });
+    if (!WA_NUMBER) loadConfig();
+    setTimeout(function () { var f = $('#fb-name'); if (f && !form.hidden) f.focus({ preventScroll: true }); }, 50);
   }
   function close() {
-    panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.setAttribute('aria-label', 'Abrir chat con FlaksBot');
-    store('s', SS.open, null); launcher.focus();
+    // Al cerrar tras enviar, el formulario vuelve a empezar de cero (no se guardan datos en el navegador).
+    if (!done.hidden) { form.reset(); form.hidden = false; intro.hidden = false; done.hidden = true; done.textContent = ''; }
+    panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus();
   }
-
   launcher.addEventListener('click', function () { panel.hidden ? open() : close(); });
   $('.close').addEventListener('click', close);
   root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); close(); } });
+
+  // Instalaciones en sitios de clientes: el número de WhatsApp se pide al servidor si no vino en el atributo.
+  function loadConfig() {
+    fetch(API + '/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: KEY }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j.ok && j.whatsapp) WA_NUMBER = j.whatsapp; }).catch(function () {});
+  }
+
+  function setErr(id, input, msg) {
+    $(id).textContent = msg || '';
+    if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  }
+  function validate() {
+    var n = $('#fb-name'), b = $('#fb-biz'), t = $('#fb-tel');
+    var name = n.value.replace(/\s+/g, ' ').trim(), biz = b.value.replace(/\s+/g, ' ').trim(), digits = t.value.replace(/\D/g, '');
+    setErr('#e-name', n, name.length < 2 ? 'Escribí tu nombre.' : '');
+    setErr('#e-biz', b, biz.length < 2 ? 'Contanos a qué te dedicás.' : '');
+    setErr('#e-tel', t, digits.length < 8 || digits.length > 15 ? 'Revisá el número: solo números, con código de área.' : '');
+    var first = [n, b, t].filter(function (i) { return i.getAttribute('aria-invalid') === 'true'; })[0];
+    if (first) { first.focus(); return null; }
+    return { name: name, business: biz, phone: digits };
+  }
+
+  function waUrl(d) {
+    var text = BASE_TEXT + '\nSoy ' + d.name + ' y me dedico a ' + d.business + '. Mi número: ' + d.phone + '.';
+    return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var t = input.value.trim();
-    if (!t) return;
-    input.value = '';
-    send({ type: 'text', text: t });
-  });
-  root.querySelectorAll('.quick button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (!S.busy) { log.appendChild(el('div', 'msg visitor', b.textContent)); scroll(); }
-      send({ type: 'option', id: b.getAttribute('data-q') });
-    });
-  });
-  $('.hint .txt').addEventListener('click', open);
-  $('.hint .x').addEventListener('click', function () { hint.hidden = true; store('s', SS.hint, '1'); });
+    var d = validate();
+    if (!d) return;
+    if (!WA_NUMBER) { setErr('#e-tel', $('#fb-tel'), 'No pudimos conectarnos. Probá de nuevo en unos minutos.'); loadConfig(); return; }
+    var url = waUrl(d);
+    // WhatsApp se abre en el mismo gesto del clic (si no, el navegador bloquea la ventana); el prospecto se guarda en paralelo.
+    // En flaks.com.ar se "toca" un enlace oculto de la página: así GTM mide el clic igual que el WhatsApp flotante de antes.
+    var link = document.querySelector('a[data-flaksbot-wa]');
+    if (link) { link.href = url; link.click(); } else { try { window.open(url, '_blank', 'noopener'); } catch (err) {} }
+    track('flaksbot_lead_captured');
+    track('flaksbot_whatsapp_click');
+    var utm = {}, p = new URLSearchParams(location.search);
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) { if (p.get(k)) utm[k] = p.get(k); });
+    fetch(API + '/lead', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ key: KEY, name: d.name, business: d.business, phone: d.phone, website: $('#fb-web').value, page: location.origin + location.pathname, utm: utm })
+    }).catch(function () {});
 
-  function mount() {
-    document.body.appendChild(host);
-    if (store('s', SS.open) === '1') { panel.hidden = false; launcher.setAttribute('aria-expanded', 'true'); start(); }
-    else if (HINT && !store('s', SS.hint)) {
-      $('.hint .txt').textContent = HINT;
-      setTimeout(function () { if (panel.hidden && !store('s', SS.hint)) hint.hidden = false; }, 4000);
-    }
-  }
+    form.hidden = true; intro.hidden = true; done.hidden = false; done.textContent = '';
+    var bubble = el('div', 'bubble', '¡Listo, ' + d.name.split(' ')[0] + '! Te respondemos por WhatsApp en menos de 4 minutos.');
+    var say = el('div', 'say'); var av = el('span', 'av'); av.innerHTML = BOT; say.appendChild(av); say.appendChild(bubble);
+    done.appendChild(say);
+    // Por si el navegador bloqueó la ventana: queda el botón para abrir WhatsApp a mano.
+    var a = el('a', 'go'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.innerHTML = ICON_WA; a.appendChild(el('span', null, '¿No se abrió? Abrir WhatsApp'));
+    done.appendChild(a);
+  });
+
+  function mount() { document.body.appendChild(host); }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 })();

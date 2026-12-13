@@ -86,7 +86,7 @@ test('las migraciones son idempotentes y crean el esquema', async () => {
   assert.deepEqual(await migrate({ log: () => {} }), []);
   const rows = await db.query('SHOW TABLES');
   const names = rows.map((r) => Object.values(r)[0]);
-  for (const t of ['tenants', 'users', 'sessions', 'leads', 'conversations', 'messages', 'whatsapp_handoffs', 'stage_history', 'audit_log'])
+  for (const t of ['tenants', 'users', 'sessions', 'leads', 'stage_history', 'audit_log'])
     assert.ok(names.includes(t), `falta la tabla ${t}`);
 });
 

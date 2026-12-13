@@ -1,5 +1,8 @@
 # FlaksBot — Fase 1: auditoría y arquitectura
 
+> **Cambio de rumbo (13/12/2026):** se descartó el chat en vivo con operadores. FlaksBot quedó como un widget simple que reemplaza al WhatsApp flotante en todo el sitio: pide nombre, rubro y número, guarda el prospecto y abre WhatsApp. El panel es una lista de prospectos (fecha, hora, nombre, WhatsApp, rubro, contactado sí/no). La migración `004_simple_leads.sql` elimina las tablas de conversaciones, mensajes, visitantes y notificaciones; las secciones de abajo sobre chat, polling, bandeja y operadores en línea ya **no aplican**.
+
+
 Estado: **propuesta para aprobación** (10/12/2026). Rama: `feature/flaksbot`. No hay nada publicado en producción.
 
 ---
