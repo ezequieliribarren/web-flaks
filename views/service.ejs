@@ -12,7 +12,7 @@
   <div class="s-hero__rays" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   <div class="container s-hero__grid">
     <div class="s-hero__copy">
-      <p class="chip"><span class="dot" aria-hidden="true"></span>Estamos en línea · Respondemos en el día</p>
+      <p class="chip" data-horario<%= enHorario ? '' : ' hidden' %>><span class="dot" aria-hidden="true"></span>Estamos en línea · Respondemos en el día</p>
       <h1 class="s-hero__h1" id="s-title"><%= page.seoH1 %></h1>
       <p class="s-hero__title"><%= page.h1 %> <span class="rotator accent" data-rotator="<%= JSON.stringify(page.rotating) %>"><%= page.rotating[0] %></span></p>
       <p class="s-hero__sub"><%= page.subtitle %></p>

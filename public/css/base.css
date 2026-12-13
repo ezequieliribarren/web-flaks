@@ -433,6 +433,9 @@ body.menu-open { overflow: hidden; }
 .form-success[hidden] { display: none; }
 .btn[aria-busy='true'] { opacity: 0.7; pointer-events: none; }
 
+/* Elementos que solo se muestran en horario de atención (los activa/desactiva main.js). */
+[data-horario][hidden] { display: none !important; }
+
 /* ---------- WhatsApp flotante ---------- */
 .wa-float {
   position: fixed;

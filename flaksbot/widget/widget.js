@@ -18,6 +18,17 @@
   var BASE_TEXT = script.getAttribute('data-wa-text') || 'Hola! Quiero consultar.';
   var WA_NUMBER = String(script.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
 
+  // Horario de atención: lunes a viernes de 9 a 18 h (hora de Argentina). Cambia el texto de la respuesta.
+  function enHorario() {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return p.weekday !== 'Sat' && p.weekday !== 'Sun' && +p.hour >= 9 && +p.hour < 18;
+    } catch (e) { return true; }
+  }
+  var T_SOON = 'Solemos responder en 4 minutos.', T_LATER = 'Te respondemos a la brevedad.';
+
   // ---- Medición: solo eventos, nunca nombres, teléfonos ni rubros ----
   function track(name, params) {
     try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, params || {})); } catch (e) {}
@@ -44,6 +55,7 @@
     '.who b{display:block;font-family:Archivo,Inter,system-ui,sans-serif;font-size:16px;font-weight:700;color:#fff}',
     '.who span{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#d6d1e6}',
     '.dot{width:8px;height:8px;border-radius:50%;background:#00ff7f}',
+    '.dot.off{background:#8b86a0}',
     '.close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:24px;line-height:1}',
     '.close:hover{background:rgba(255,255,255,.1)}',
     '.body{padding:16px 14px 6px}',
@@ -78,7 +90,7 @@
   root.innerHTML =
     '<style>' + CSS + '</style><div class="fb">' +
     '<section class="panel" role="dialog" aria-label="Escribinos por WhatsApp" hidden>' +
-    '<div class="head"><span class="av">' + BOT + '</span><div class="who"><b>FlaksBot</b><span><i class="dot"></i>Respondemos en menos de 4 minutos</span></div><button type="button" class="close" aria-label="Cerrar">×</button></div>' +
+    '<div class="head"><span class="av">' + BOT + '</span><div class="who"><b>FlaksBot</b><span><i class="dot"></i><em class="resp" style="font-style:normal"></em></span></div><button type="button" class="close" aria-label="Cerrar">×</button></div>' +
     '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble">Antes de pasar a WhatsApp, contanos 3 datos.<small>Así te atendemos más rápido.</small></div></div>' +
     '<form class="form" novalidate autocomplete="on">' +
     '<label for="fb-name">¿Cómo te llamás?</label><input class="f" id="fb-name" name="name" maxlength="80" autocomplete="given-name" placeholder="Tu nombre" required><div class="err" id="e-name" aria-live="polite"></div>' +
@@ -96,7 +108,16 @@
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
+  // El texto de respuesta se calcula al abrir (por si la página lleva horas abierta y cruzó el horario).
+  function refreshHours() {
+    var on = enHorario();
+    root.querySelector('.resp').textContent = on ? T_SOON : T_LATER;
+    root.querySelector('.dot').className = 'dot' + (on ? '' : ' off');
+    return on;
+  }
+
   function open() {
+    refreshHours();
     panel.hidden = false; launcher.setAttribute('aria-expanded', 'true');
     track('flaksbot_open');
     if (!WA_NUMBER) loadConfig();
@@ -157,7 +178,7 @@
     }).catch(function () {});
 
     form.hidden = true; intro.hidden = true; done.hidden = false; done.textContent = '';
-    var bubble = el('div', 'bubble', '¡Listo, ' + d.name.split(' ')[0] + '! Te respondemos por WhatsApp en menos de 4 minutos.');
+    var bubble = el('div', 'bubble', '¡Listo, ' + d.name.split(' ')[0] + '! ' + (enHorario() ? T_SOON : T_LATER));
     var say = el('div', 'say'); var av = el('span', 'av'); av.innerHTML = BOT; say.appendChild(av); say.appendChild(bubble);
     done.appendChild(say);
     // Por si el navegador bloqueó la ventana: queda el botón para abrir WhatsApp a mano.
