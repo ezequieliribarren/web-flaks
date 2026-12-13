@@ -18,9 +18,36 @@
   var BASE_TEXT = script.getAttribute('data-wa-text') || 'Hola! Quiero consultar.';
   var WA_NUMBER = String(script.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
 
+  // Horario de atención: lunes a viernes de 9 a 18 h (hora de Argentina). Cambia el texto de la respuesta.
+  function enHorario() {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return p.weekday !== 'Sat' && p.weekday !== 'Sun' && +p.hour >= 9 && +p.hour < 18;
+    } catch (e) { return true; }
+  }
+  var T_SOON = 'Solemos responder en 4 minutos.', T_LATER = 'Te respondemos a la brevedad.';
+
+  // Origen: botón flotante ('float') o el cartel de descuento de la página ('promo').
+  var PROMO = null; // { id, title, waText }
+  var sent = { open: {}, start: {} }; // cada evento anónimo se manda una sola vez por origen y por carga de página
+  function device() { return window.matchMedia && matchMedia('(max-width:767px)').matches ? 'mobile' : 'desktop'; }
+  function source() { return PROMO ? 'promo' : 'float'; }
+  function promoOff() { var m = PROMO && /^\s*(\d+\s*%\s*OFF)/i.exec(PROMO.title || ''); return m ? m[1].replace(/\s+/g, ' ').toUpperCase() : 'descuento'; }
+  // Métrica anónima: tipo de evento, origen, página y dispositivo. Sin nombre, teléfono, IP ni cookies.
+  function beacon(type) {
+    if (sent[type][source()]) return;
+    sent[type][source()] = true;
+    try {
+      fetch(API + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ key: KEY, type: type, source: source(), promo: PROMO ? PROMO.id : null, page: location.origin + location.pathname, device: device() }) }).catch(function () {});
+    } catch (e) {}
+  }
+
   // ---- Medición: solo eventos, nunca nombres, teléfonos ni rubros ----
   function track(name, params) {
-    try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, params || {})); } catch (e) {}
+    try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name, flaksbot_source: source() }, PROMO ? { flaksbot_promo: PROMO.id } : {}, params || {})); } catch (e) {}
   }
 
   var CSS = [
@@ -44,12 +71,14 @@
     '.who b{display:block;font-family:Archivo,Inter,system-ui,sans-serif;font-size:16px;font-weight:700;color:#fff}',
     '.who span{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#d6d1e6}',
     '.dot{width:8px;height:8px;border-radius:50%;background:#00ff7f}',
+    '.dot.off{background:#8b86a0}',
     '.close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:24px;line-height:1}',
     '.close:hover{background:rgba(255,255,255,.1)}',
     '.body{padding:16px 14px 6px}',
     '.say{display:flex;gap:8px;align-items:flex-end;margin-bottom:14px}',
     '.say .av{width:28px;height:28px}',
     '.bubble{background:#26203a;border-radius:16px;border-bottom-left-radius:4px;padding:11px 14px;font-weight:600;color:#fff}',
+    '.bubble .b1{display:block}',
     '.bubble small{display:block;margin-top:4px;font-weight:500;font-size:13px;color:#d6d1e6}',
     'label{display:block;margin:12px 0 5px;font-size:14px;font-weight:700;color:#fff}',
     'input.f{width:100%;min-height:46px;border-radius:12px;border:1.5px solid #4a4266;background:#1d1830;color:#fff;padding:0 14px}',
@@ -78,14 +107,14 @@
   root.innerHTML =
     '<style>' + CSS + '</style><div class="fb">' +
     '<section class="panel" role="dialog" aria-label="Escribinos por WhatsApp" hidden>' +
-    '<div class="head"><span class="av">' + BOT + '</span><div class="who"><b>FlaksBot</b><span><i class="dot"></i>Respondemos en menos de 4 minutos</span></div><button type="button" class="close" aria-label="Cerrar">×</button></div>' +
-    '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble">Antes de pasar a WhatsApp, contanos 3 datos.<small>Así te atendemos más rápido.</small></div></div>' +
+    '<div class="head"><span class="av">' + BOT + '</span><div class="who"><b>FlaksBot</b><span><i class="dot"></i><em class="resp" style="font-style:normal"></em></span></div><button type="button" class="close" aria-label="Cerrar">×</button></div>' +
+    '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble"><span class="b1">Antes de pasar a WhatsApp, contanos 3 datos.</span><small class="b2">Así te atendemos más rápido.</small></div></div>' +
     '<form class="form" novalidate autocomplete="on">' +
     '<label for="fb-name">¿Cómo te llamás?</label><input class="f" id="fb-name" name="name" maxlength="80" autocomplete="given-name" placeholder="Tu nombre" required><div class="err" id="e-name" aria-live="polite"></div>' +
     '<label for="fb-biz">¿A qué te dedicás?</label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable" required><div class="err" id="e-biz" aria-live="polite"></div>' +
     '<label for="fb-tel">¿Cuál es tu número de WhatsApp?</label><input class="f" id="fb-tel" name="phone" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel" placeholder="Ej: 11 5555 5555" required><div class="err" id="e-tel" aria-live="polite"></div>' +
     '<div class="trap" aria-hidden="true"><label for="fb-web">No completar</label><input id="fb-web" name="website" tabindex="-1" autocomplete="off"></div>' +
-    '<button type="submit" class="go">' + ICON_WA + '<span>Ir a WhatsApp</span></button></form>' +
+    '<button type="submit" class="go">' + ICON_WA + '<span class="gotxt">Ir a WhatsApp</span></button></form>' +
     '<div class="done" hidden></div></div>' +
     '<div class="note">Al continuar aceptás nuestra <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</div>' +
     '</section>' +
@@ -96,9 +125,36 @@
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
+  // El texto de respuesta se calcula al abrir (por si la página lleva horas abierta y cruzó el horario).
+  function refreshHours() {
+    var on = enHorario();
+    root.querySelector('.resp').textContent = on ? T_SOON : T_LATER;
+    root.querySelector('.dot').className = 'dot' + (on ? '' : ' off');
+    return on;
+  }
+
+  // Textos según el origen: con el cartel de descuento, el asistente pide los datos para acceder al descuento.
+  function applyMode() {
+    var promo = !!PROMO, off = promoOff();
+    root.querySelector('.b1').textContent = promo ? 'Completá estos 3 datos y accedé a tu ' + off + '.' : 'Antes de pasar a WhatsApp, contanos 3 datos.';
+    root.querySelector('.b2').textContent = promo ? 'Te lo aplicamos por WhatsApp.' : 'Así te atendemos más rápido.';
+    root.querySelector('.gotxt').textContent = promo ? 'Quiero mi ' + off + ' por WhatsApp' : 'Ir a WhatsApp';
+  }
+  // El cartel de descuento de la página abre el asistente en modo promo.
+  window.addEventListener('flaksbot:open', function (e) {
+    var d = (e && e.detail) || {};
+    PROMO = d.id ? { id: String(d.id).slice(0, 30), title: String(d.title || '').slice(0, 120), waText: String(d.waText || '').slice(0, 300) } : null;
+    if (!panel.hidden && !done.hidden) { close(); }
+    applyMode();
+    if (panel.hidden) open(); else { refreshHours(); beacon('open'); }
+  });
+
   function open() {
+    applyMode();
+    refreshHours();
     panel.hidden = false; launcher.setAttribute('aria-expanded', 'true');
     track('flaksbot_open');
+    beacon('open');
     if (!WA_NUMBER) loadConfig();
     setTimeout(function () { var f = $('#fb-name'); if (f && !form.hidden) f.focus({ preventScroll: true }); }, 50);
   }
@@ -107,7 +163,7 @@
     if (!done.hidden) { form.reset(); form.hidden = false; intro.hidden = false; done.hidden = true; done.textContent = ''; }
     panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus();
   }
-  launcher.addEventListener('click', function () { panel.hidden ? open() : close(); });
+  launcher.addEventListener('click', function () { if (panel.hidden) { PROMO = null; open(); } else close(); });
   $('.close').addEventListener('click', close);
   root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); close(); } });
 
@@ -132,8 +188,10 @@
     return { name: name, business: biz, phone: digits };
   }
 
+  form.addEventListener('input', function () { if (!sent.start[source()]) { track('flaksbot_start'); beacon('start'); } });
+
   function waUrl(d) {
-    var text = BASE_TEXT + '\nSoy ' + d.name + ' y me dedico a ' + d.business + '. Mi número: ' + d.phone + '.';
+    var text = (PROMO && PROMO.waText ? PROMO.waText : BASE_TEXT) + '\nSoy ' + d.name + ' y me dedico a ' + d.business + '. Mi número: ' + d.phone + '.';
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 
@@ -146,18 +204,18 @@
     // WhatsApp se abre en el mismo gesto del clic (si no, el navegador bloquea la ventana); el prospecto se guarda en paralelo.
     // En flaks.com.ar se "toca" un enlace oculto de la página: así GTM mide el clic igual que el WhatsApp flotante de antes.
     var link = document.querySelector('a[data-flaksbot-wa]');
-    if (link) { link.href = url; link.click(); } else { try { window.open(url, '_blank', 'noopener'); } catch (err) {} }
+    if (link) { link.href = url; link.setAttribute('data-wa', PROMO ? 'promo' : 'float'); link.click(); link.setAttribute('data-wa', 'float'); } else { try { window.open(url, '_blank', 'noopener'); } catch (err) {} }
     track('flaksbot_lead_captured');
     track('flaksbot_whatsapp_click');
     var utm = {}, p = new URLSearchParams(location.search);
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) { if (p.get(k)) utm[k] = p.get(k); });
     fetch(API + '/lead', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ key: KEY, name: d.name, business: d.business, phone: d.phone, website: $('#fb-web').value, page: location.origin + location.pathname, utm: utm })
+      body: JSON.stringify({ key: KEY, name: d.name, business: d.business, phone: d.phone, website: $('#fb-web').value, page: location.origin + location.pathname, utm: utm, source: source(), promo: PROMO ? PROMO.id : null, device: device(), referrer: (function () { try { return document.referrer ? new URL(document.referrer).origin : ''; } catch (e) { return ''; } })() })
     }).catch(function () {});
 
     form.hidden = true; intro.hidden = true; done.hidden = false; done.textContent = '';
-    var bubble = el('div', 'bubble', '¡Listo, ' + d.name.split(' ')[0] + '! Te respondemos por WhatsApp en menos de 4 minutos.');
+    var bubble = el('div', 'bubble', '¡Listo, ' + d.name.split(' ')[0] + '! ' + (PROMO ? 'Tu ' + promoOff() + ' te lo aplicamos por WhatsApp. ' : '') + (enHorario() ? T_SOON : T_LATER));
     var say = el('div', 'say'); var av = el('span', 'av'); av.innerHTML = BOT; say.appendChild(av); say.appendChild(bubble);
     done.appendChild(say);
     // Por si el navegador bloqueó la ventana: queda el botón para abrir WhatsApp a mano.

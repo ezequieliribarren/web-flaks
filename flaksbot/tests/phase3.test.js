@@ -111,7 +111,7 @@ test('guarda el prospecto con nombre, rubro y número; limpia el teléfono y la 
   assert.equal(row.stage, 'new');
   assert.ok(row.consent_at && row.consent_text);
   const answers = typeof row.answers === 'string' ? JSON.parse(row.answers) : row.answers;
-  assert.deepEqual(answers, { page: '/landing-page', utm: { utm_source: 'google' } }, 'solo la ruta, sin parámetros');
+  assert.deepEqual(answers, { page: '/landing-page', source: 'float', utm: { utm_source: 'google' } }, 'solo la ruta, sin parámetros');
 });
 
 test('el mismo número en 24 h no duplica el prospecto (lo actualiza)', async () => {
@@ -156,7 +156,7 @@ test('panel: cada empresa ve solo sus prospectos; se marca como contactado', asy
   assert.equal(a.status, 200);
   assert.ok(a.json.leads.length >= 3);
   assert.ok(a.json.leads.every((l) => l.name !== 'Beto'), 'no ve a los de la otra empresa');
-  assert.deepEqual(Object.keys(a.json.leads[0]).sort(), ['business', 'contacted', 'createdAt', 'id', 'name', 'page', 'phone', 'stage']);
+  assert.deepEqual(Object.keys(a.json.leads[0]).sort(), ['business', 'campaign', 'contacted', 'createdAt', 'device', 'id', 'name', 'page', 'phone', 'promo', 'referrer', 'source', 'stage']);
   const b = await adm('GET', '/leads', { who: ctx.opB });
   assert.deepEqual(b.json.leads.map((l) => l.name), ['Beto']);
 
@@ -167,6 +167,33 @@ test('panel: cada empresa ve solo sus prospectos; se marca como contactado', asy
   assert.ok(!pending.json.leads.some((l) => l.id === id));
   assert.equal(pending.json.counts.total - pending.json.counts.pending, 1);
   assert.equal((await adm('POST', `/leads/${id}/stage`, { who: ctx.opA, body: { stage: 'new' } })).status, 200);
+});
+
+test('origen: el descuento queda marcado; evento anónimo y métricas del panel', async () => {
+  const ev = (type, extra = {}) => post('/event', { key: ctx.A.siteKey, type, source: 'promo', promo: 'landing-5', page: 'https://a.test/landing-page?x=1', device: 'mobile', ...extra });
+  assert.equal((await ev('open')).status, 204);
+  assert.equal((await ev('start')).status, 204);
+  assert.equal((await ev('open', { source: 'float', promo: null })).status, 204);
+  assert.equal((await ev('hack')).status, 400, 'solo open y start');
+  assert.equal((await post('/event', { key: ctx.A.siteKey, type: 'open' }, 'https://evil.test')).status, 403);
+  const row = (await db.query("SELECT meta FROM events WHERE type = 'open' ORDER BY id LIMIT 1"))[0];
+  const meta = typeof row.meta === 'string' ? JSON.parse(row.meta) : row.meta;
+  assert.deepEqual(meta, { source: 'promo', promo: 'landing-5', page: '/landing-page', device: 'mobile' }, 'sin datos personales');
+
+  const r = await post('/lead', lead({ phone: '1133334444', name: 'Promo Pepe', source: 'promo', promo: 'landing-5', device: 'mobile', referrer: 'https://www.google.com', utm: { utm_campaign: 'verano' } }));
+  assert.equal(r.status, 201);
+  const bad = await post('/lead', lead({ phone: '1133335555', name: 'Mal Origen', source: '<script>', promo: 'x y!', device: 'tv', referrer: 'javascript:alert(1)' }));
+  assert.equal(bad.status, 201);
+  const leads = (await adm('GET', '/leads?limit=100', { who: ctx.opA })).json.leads;
+  const p = leads.find((l) => l.name === 'Promo Pepe');
+  assert.deepEqual([p.source, p.promo, p.device, p.referrer, p.campaign], ['promo', 'landing-5', 'mobile', 'www.google.com', 'verano']);
+  const m = leads.find((l) => l.name === 'Mal Origen');
+  assert.deepEqual([m.source, m.promo, m.device, m.referrer], ['float', null, null, null], 'valores raros se descartan');
+
+  const st = (await adm('GET', '/stats', { who: ctx.opA })).json.stats;
+  assert.deepEqual([st.promo.open, st.promo.start, st.promo.leads, st.float.open], [1, 1, 1, 1]);
+  const other = (await adm('GET', '/stats', { who: ctx.opB })).json.stats;
+  assert.equal(other.promo.open, 0, 'otra empresa no ve estas métricas');
 });
 
 test('panel: sin sesión no hay datos; sin CSRF no se modifica', async () => {

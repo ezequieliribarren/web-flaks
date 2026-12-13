@@ -84,6 +84,23 @@
     window.matchMedia('(min-width: 900px)').addEventListener('change', function (e) { if (e.matches) setMenu(false); });
   }
 
+  /* ---------- Horario de atención: lunes a viernes de 9 a 18 h (Argentina) ---------- */
+  function enHorario() {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return p.weekday !== 'Sat' && p.weekday !== 'Sun' && +p.hour >= 9 && +p.hour < 18;
+    } catch (err) { return null; }
+  }
+  function horario() {
+    var on = enHorario();
+    if (on === null) return;
+    d.querySelectorAll('[data-horario]').forEach(function (n) { n.hidden = !on; });
+  }
+  horario();
+  setInterval(horario, 60000);
+
   /* ---------- Tracking de clics (dataLayer) ---------- */
   d.addEventListener('click', function (e) {
     var wa = e.target.closest('[data-wa]');

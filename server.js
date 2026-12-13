@@ -109,6 +109,7 @@ app.use((req, res, next) => {
     // FlaksBot reemplaza al WhatsApp flotante en todo el sitio, y solo si está configurado (clave pública + base de datos).
     flaksbot: process.env.FLAKSBOT_SITE_KEY && require('./flaksbot/db/pool').configured() ? { key: process.env.FLAKSBOT_SITE_KEY } : null,
     isProd: process.env.NODE_ENV === 'production',
+    enHorario: require('./lib/horario').enHorario(),
     bookingUrl: process.env.BOOKING_URL || site.bookingUrl || wa('Hola FLAKS! Quiero agendar una llamada.'),
     gtmCode: '',
     asset,
