@@ -22,6 +22,7 @@
     "flaksbot:superadmin": "node flaksbot/scripts/create-superadmin.js",
     "flaksbot:user": "node flaksbot/scripts/create-user.js",
     "flaksbot:seed": "node flaksbot/scripts/seed-flaks.js",
+    "flaksbot:hash": "node flaksbot/scripts/hash-users.js",
     "test:flaksbot": "node --test --test-concurrency=1 flaksbot/tests/"
   },
   "dependencies": {

@@ -27,6 +27,8 @@ module.exports = function flaksbot() {
     res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     res.type('application/javascript').sendFile(path.join(PANEL_DIR, 'panel.js'));
   });
+  // Instalación única (solo con FLAKSBOT_SETUP=1). Un error acá nunca tira el sitio.
+  if (process.env.FLAKSBOT_SETUP === '1') require('./setup').runSetup().catch((e) => console.error('[flaksbot:setup] error:', e.message));
   router.use('/flaksbot/api/admin', require('./admin'));
   router.use('/flaksbot/api/public', require('./public'));
   return router;
