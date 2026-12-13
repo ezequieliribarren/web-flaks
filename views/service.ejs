@@ -255,8 +255,8 @@
   <p class="promo__badge" aria-hidden="true"><%= page.promo.badge %></p>
   <div class="promo__body">
     <p class="promo__title" id="promo-title"><%= page.promo.title %></p>
-    <p class="promo__text"><%= page.promo.text %></p>
-    <a class="btn btn--primary btn--sm" href="<%= wa(page.promo.waText) %>" target="_blank" rel="noopener" data-wa="promo" data-promo-cta><%- include('partials/icon', { name: 'whatsapp' }) %><%= page.promo.cta %></a>
+    <p class="promo__text"><%= locals.flaksbot ? 'Completá tus datos en el asistente y accedé al descuento.' : page.promo.text %></p>
+    <a class="btn btn--primary btn--sm" href="<%= wa(page.promo.waText) %>" target="_blank" rel="noopener"<% if (!locals.flaksbot) { %> data-wa="promo"<% } %> data-promo-cta data-promo-title="<%= page.promo.title %>" data-promo-watext="<%= page.promo.waText %>"><%- include('partials/icon', { name: 'whatsapp' }) %><%= page.promo.cta %></a>
   </div>
 </div>
 <% } %>

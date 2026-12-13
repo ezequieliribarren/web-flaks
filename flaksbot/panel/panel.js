@@ -28,6 +28,34 @@
     return '54' + (d.charAt(0) === '9' ? '' : '9') + d;
   }
 
+  var LABEL = { float: 'Botón de WhatsApp', promo: 'Cartel de descuento' };
+  function pct(a, b) { return b ? Math.round((a / b) * 100) + '%' : '—'; }
+  function renderStats(st) {
+    var box = $('#stats'); box.textContent = '';
+    ['promo', 'float'].forEach(function (k) {
+      var s = st[k], card = el('div', 'stat' + (k === 'promo' ? ' promo' : ''));
+      card.appendChild(el('h2', null, LABEL[k] + ' · ' + st.days + ' días'));
+      var dl = el('dl');
+      [['Abrieron el asistente', s.open], ['Empezaron a completar', s.start], ['Enviaron sus datos', s.leads]].forEach(function (r) {
+        dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, String(r[1])));
+      });
+      card.appendChild(dl);
+      card.appendChild(el('p', null, 'De cada 100 que abren, ' + (s.open ? Math.round((s.leads / s.open) * 100) : 0) + ' envían sus datos.'));
+      box.appendChild(card);
+    });
+  }
+  // "landing-5" → "5% OFF"
+  function promoOff(id) { var m = /-(\d+)$/.exec(id || ''); return m ? m[1] + '% OFF' : 'Descuento'; }
+  var REF = { 'www.google.com': 'Google', 'google.com': 'Google', 'l.instagram.com': 'Instagram', 'www.instagram.com': 'Instagram', 'l.facebook.com': 'Facebook', 'www.facebook.com': 'Facebook', 'm.facebook.com': 'Facebook' };
+  function originLine(l) {
+    var parts = [];
+    if (l.page) parts.push('Página ' + l.page);
+    if (l.campaign) parts.push('Campaña ' + l.campaign);
+    else if (l.referrer && l.referrer.indexOf('flaks.com.ar') < 0) parts.push('Desde ' + (REF[l.referrer] || l.referrer));
+    if (l.device) parts.push(l.device === 'mobile' ? 'Celular' : 'Computadora');
+    return parts.join(' · ');
+  }
+
   function showLogin() { clearInterval(S.timer); $('#app').hidden = true; $('#login').hidden = false; S.csrf = null; document.title = S.baseTitle; }
   function showApp() {
     $('#login').hidden = true; $('#app').hidden = false;
@@ -70,7 +98,12 @@
         a.setAttribute('aria-label', 'Escribir por WhatsApp a ' + (l.name || l.phone));
       }
       row.appendChild(a);
-      row.appendChild(el('span', 'biz', l.business || '—'));
+      var biz = el('span', 'biz');
+      if (l.source === 'promo') biz.appendChild(el('span', 'tag', promoOff(l.promo)));
+      biz.appendChild(document.createTextNode(l.business || '—'));
+      var line = originLine(l);
+      if (line) biz.appendChild(el('span', 'origin', line));
+      row.appendChild(biz);
       var lab = el('label', 'chk'), cb = el('input'); cb.type = 'checkbox'; cb.checked = l.contacted;
       cb.setAttribute('aria-label', 'Marcar a ' + (l.name || 'este prospecto') + ' como contactado');
       cb.addEventListener('change', function () {
@@ -86,7 +119,11 @@
     });
   }
 
+  function refreshStats() {
+    return api('GET', '/stats?days=30').then(function (j) { if (j.ok) renderStats(j.stats); });
+  }
   function refresh() {
+    refreshStats();
     return api('GET', '/leads?limit=500' + (S.filter ? '&stage=' + S.filter : '')).then(function (j) {
       if (!j.ok) return;
       render(j.leads);

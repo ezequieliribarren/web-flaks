@@ -116,7 +116,11 @@ router.get('/me', requireAuth(), (req, res) => {
 // ---- Prospectos ----
 const leadView = (l) => {
   const a = typeof l.answers === 'string' ? JSON.parse(l.answers) : l.answers || {};
-  return { id: l.public_id, name: l.name, business: l.industry, phone: l.phone, contacted: l.stage !== 'new', stage: l.stage, page: a.page || null, createdAt: l.created_at };
+  return {
+    id: l.public_id, name: l.name, business: l.industry, phone: l.phone, contacted: l.stage !== 'new', stage: l.stage, createdAt: l.created_at,
+    page: a.page || null, source: a.source || 'float', promo: a.promo || null, referrer: a.referrer || null, device: a.device || null,
+    campaign: (a.utm && (a.utm.utm_campaign || a.utm.utm_source)) || null,
+  };
 };
 
 router.get(
@@ -130,6 +134,16 @@ router.get(
     } catch (e) {
       fail(res, 400, e.message);
     }
+  })
+);
+
+router.get(
+  '/stats',
+  requireAuth('superadmin', 'admin', 'operator'),
+  wrap(async (req, res) => {
+    const t = scope(req, res);
+    if (!t) return;
+    res.json({ ok: true, stats: await t.leads.stats(Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365)) });
   })
 );
 

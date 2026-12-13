@@ -137,6 +137,24 @@ function forTenant(tenantId) {
           stage ? [tid, stage] : [tid]
         );
       },
+      // Métricas anónimas (sin nombre, teléfono, IP ni cookie): solo tipo de evento, origen, página y dispositivo.
+      async stats(days = 30) {
+        const since = 'DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)';
+        const ev = await db.query(
+          `SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta, '$.source')), 'float') AS source, type, COUNT(*) AS n
+             FROM events WHERE tenant_id = ? AND type IN ('open','start') AND created_at > ${since} GROUP BY source, type`,
+          [tid, days]
+        );
+        const ld = await db.query(
+          `SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(answers, '$.source')), 'float') AS source, COUNT(*) AS n
+             FROM leads WHERE tenant_id = ? AND created_at > ${since} GROUP BY source`,
+          [tid, days]
+        );
+        const out = { days, float: { open: 0, start: 0, leads: 0 }, promo: { open: 0, start: 0, leads: 0 } };
+        for (const r of ev) if (out[r.source]) out[r.source][r.type] = Number(r.n);
+        for (const r of ld) if (out[r.source]) out[r.source].leads = Number(r.n);
+        return out;
+      },
       async count() {
         const rows = await db.query("SELECT SUM(stage = 'new') AS pending, COUNT(*) AS total FROM leads WHERE tenant_id = ?", [tid]);
         return { pending: Number(rows[0].pending || 0), total: Number(rows[0].total || 0) };
@@ -159,6 +177,10 @@ function forTenant(tenantId) {
           return { changed: true, from: rows[0].stage, to: toStage };
         });
       },
+    },
+
+    events: {
+      add: (type, meta = null) => db.query('INSERT INTO events (tenant_id, type, meta) VALUES (?,?,?)', [tid, type, json(meta)]),
     },
 
     audit: (userId, action, { entity = null, entityId = null, meta = null, ip = null } = {}) =>

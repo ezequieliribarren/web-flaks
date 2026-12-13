@@ -135,8 +135,14 @@
       io.observe(plans);
     }
     promo.querySelector('[data-promo-close]').addEventListener('click', close);
-    promo.querySelector('[data-promo-cta]').addEventListener('click', function () {
+    promo.querySelector('[data-promo-cta]').addEventListener('click', function (e) {
       dl({ event: 'promo_click', promo: promoId, page_path: location.pathname });
+      // Con FlaksBot activo, el descuento se accede completando los 3 datos del asistente (no va directo a WhatsApp).
+      if (window.__flaksbot) {
+        e.preventDefault();
+        var a = e.currentTarget;
+        window.dispatchEvent(new CustomEvent('flaksbot:open', { detail: { id: promoId, title: a.getAttribute('data-promo-title'), waText: a.getAttribute('data-promo-watext') } }));
+      }
       close();
     });
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !promo.hidden) close(); });

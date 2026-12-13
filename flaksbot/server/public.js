@@ -91,6 +91,42 @@ router.post(
   })
 );
 
+// Datos de origen: se aceptan solo valores conocidos o con formato estricto (nada de texto libre).
+const SOURCES = ['float', 'promo'];
+const cleanSource = (v) => (SOURCES.includes(v) ? v : 'float');
+const cleanPromo = (v) => (/^[a-z0-9-]{1,30}$/.test(String(v || '')) ? String(v) : null);
+const cleanDevice = (v) => (['mobile', 'desktop'].includes(v) ? v : null);
+const cleanHost = (v) => {
+  const h = hostOf(String(v || ''));
+  return h && /^[a-z0-9.-]{1,100}$/.test(h) ? h : null;
+};
+const pathOf = (v) => {
+  try {
+    return new URL(String(v || '')).pathname.slice(0, 200);
+  } catch {
+    return '';
+  }
+};
+
+// ---- Evento anónimo (apertura / empezó a completar): sin datos personales, sin IP, sin cookies ----
+router.post(
+  '/event',
+  limit(120),
+  wrap(async (req, res) => {
+    const tenant = await resolveTenant(req, res);
+    if (!tenant) return;
+    const type = str(req.body?.type, 20);
+    if (!['open', 'start'].includes(type)) return fail(res, 400, 'Evento inválido.');
+    await repo.forTenant(Number(tenant.id)).events.add(type, {
+      source: cleanSource(req.body?.source),
+      promo: cleanPromo(req.body?.promo),
+      page: pathOf(req.body?.page),
+      device: cleanDevice(req.body?.device),
+    });
+    res.status(204).end();
+  })
+);
+
 // ---- Guardar el prospecto ----
 router.post(
   '/lead',
@@ -111,17 +147,20 @@ router.post(
 
     const utm = {};
     for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) if (req.body?.utm?.[k]) utm[k] = str(req.body.utm[k], 100);
-    let page = str(req.body?.page, 300);
-    try {
-      page = new URL(page).pathname; // solo la ruta: se descarta cualquier parámetro de la URL
-    } catch {
-      page = '';
-    }
+    const page = pathOf(req.body?.page); // solo la ruta: se descarta cualquier parámetro de la URL
+    const source = cleanSource(req.body?.source);
     const lead = await repo.forTenant(Number(tenant.id)).leads.capture({
       name,
       industry,
       phone,
-      answers: { page, ...(Object.keys(utm).length ? { utm } : {}) },
+      answers: {
+        page,
+        source,
+        ...(source === 'promo' && cleanPromo(req.body?.promo) ? { promo: cleanPromo(req.body.promo) } : {}),
+        ...(cleanHost(req.body?.referrer) ? { referrer: cleanHost(req.body.referrer) } : {}),
+        ...(cleanDevice(req.body?.device) ? { device: cleanDevice(req.body.device) } : {}),
+        ...(Object.keys(utm).length ? { utm } : {}),
+      },
       consentText: CONSENT_TEXT,
     });
     res.status(lead.duplicate ? 200 : 201).json({ ok: true });
