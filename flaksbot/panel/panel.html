@@ -45,6 +45,20 @@ header h1{margin:0;font-size:18px;flex:1}
 .stat dt{color:#d6d1e6}.stat dd{margin:0;font-weight:700;text-align:right}
 .stat p{margin:6px 0 0;font-size:12.5px;color:#a9a3bf}
 .tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#00ff7f;color:#130f1e;font-size:11.5px;font-weight:800}
+.bars{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.bar{display:grid;grid-template-columns:86px 1fr 70px;gap:8px;align-items:center;font-size:13px}
+.bar i{display:block;height:12px;border-radius:6px;background:#00ff7f;min-width:2px}
+.bar i.b2{background:#8b7cf6}
+.bar span:last-child{text-align:right;color:#d6d1e6}
+.legend{font-size:12.5px;color:#a9a3bf;margin:8px 0 0}
+.panelcard{border:1px solid #3d3656;border-radius:12px;background:#1d1830;padding:14px;margin-bottom:12px}
+.panelcard h2{margin:0 0 10px;font-size:13px;color:#a9a3bf;text-transform:uppercase;letter-spacing:.04em}
+.bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.big{border:1px solid #3d3656;border-radius:12px;background:#1d1830;padding:12px 14px}
+.big b{display:block;font-size:30px;line-height:1.1}
+.big span{font-size:13px;color:#a9a3bf}
+.tag.form{background:#8b7cf6;color:#fff}
+.msg{display:block;margin-top:2px;font-size:13px;color:#d6d1e6;overflow-wrap:anywhere}
 .origin{display:block;margin-top:2px;font-size:12.5px;color:#a9a3bf}
 .empty{padding:36px 12px;color:#a9a3bf;text-align:center}
 @media (max-width:760px){
@@ -73,14 +87,19 @@ header h1{margin:0;font-size:18px;flex:1}
     <button class="btn" id="logout">Salir</button>
   </header>
   <div class="wrap">
-    <div class="stats" id="stats" aria-label="Métricas anónimas de los últimos 30 días"></div>
-    <div class="tabs" role="tablist" aria-label="Filtrar prospectos">
-      <button role="tab" data-f="new" aria-selected="true">Por contactar <span id="cNew"></span></button>
+    <div class="tabs" role="tablist" aria-label="Secciones del panel">
+      <button role="tab" data-f="today" aria-selected="true">Hoy</button>
+      <button role="tab" data-f="new" aria-selected="false">Por contactar <span id="cNew"></span></button>
       <button role="tab" data-f="contacted" aria-selected="false">Contactados</button>
       <button role="tab" data-f="" aria-selected="false">Todos</button>
+      <button role="tab" data-f="metrics" aria-selected="false">Métricas</button>
     </div>
-    <div class="row th" aria-hidden="true"><span>Fecha</span><span>Hora</span><span>Nombre</span><span>WhatsApp</span><span>Rubro</span><span>Contactado</span></div>
-    <div id="list" aria-live="polite"></div>
+    <div class="stats" id="todayStats" aria-label="Resumen de hoy" hidden></div>
+    <div id="metrics" hidden></div>
+    <div id="leadsBox">
+      <div class="row th" aria-hidden="true"><span>Fecha</span><span>Hora</span><span>Nombre</span><span>WhatsApp</span><span>Rubro / consulta</span><span>Contactado</span></div>
+      <div id="list" aria-live="polite"></div>
+    </div>
   </div>
 </div>
 <script src="/flaksbot/panel.js" nonce="{{nonce}}"></script>
