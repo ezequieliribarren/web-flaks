@@ -117,7 +117,7 @@ router.get('/me', requireAuth(), (req, res) => {
 const leadView = (l) => {
   const a = typeof l.answers === 'string' ? JSON.parse(l.answers) : l.answers || {};
   return {
-    id: l.public_id, name: l.name, business: l.industry, phone: l.phone, contacted: l.stage !== 'new', stage: l.stage, createdAt: l.created_at,
+    id: l.public_id, name: l.name, business: l.industry, phone: l.phone, email: l.email || null, message: l.need || null, contacted: l.stage !== 'new', stage: l.stage, createdAt: l.created_at,
     page: a.page || null, source: a.source || 'float', promo: a.promo || null, referrer: a.referrer || null, device: a.device || null,
     campaign: (a.utm && (a.utm.utm_campaign || a.utm.utm_source)) || null,
   };
@@ -130,7 +130,7 @@ router.get(
     const t = scope(req, res);
     if (!t) return;
     try {
-      res.json({ ok: true, leads: (await t.leads.list({ stage: req.query.stage || undefined, limit: req.query.limit, offset: req.query.offset })).map(leadView), counts: await t.leads.count() });
+      res.json({ ok: true, leads: (await t.leads.list({ stage: req.query.stage || undefined, today: req.query.today === '1', limit: req.query.limit, offset: req.query.offset })).map(leadView), counts: await t.leads.count() });
     } catch (e) {
       fail(res, 400, e.message);
     }

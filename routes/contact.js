@@ -21,6 +21,33 @@ const clean = (v, max = 500) =>
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
+// Copia la consulta en el panel de FlaksBot (si está configurado). Nunca rompe el formulario: si falla, se loguea y
+// el mail sigue su camino. Devuelve true si quedó guardada.
+let tenantId = null;
+async function saveToPanel(data, utm) {
+  if (!process.env.FLAKSBOT_SITE_KEY) return false;
+  try {
+    const pool = require('../flaksbot/db/pool');
+    if (!pool.configured()) return false;
+    const repo = require('../flaksbot/server/repo');
+    if (!tenantId) {
+      const t = await repo.tenants.getBySiteKey(process.env.FLAKSBOT_SITE_KEY);
+      if (!t) return false;
+      tenantId = Number(t.id);
+    }
+    await repo.forTenant(tenantId).leads.fromContactForm({
+      name: data.nombre, phone: data.telefono, email: data.email, service: data.servicio,
+      detail: data.detalle, message: data.mensaje,
+      answers: { source: 'form', page: data.origen, ...(Object.keys(utm).length ? { utm } : {}) },
+      consentText: 'Formulario de contacto de flaks.com.ar',
+    });
+    return true;
+  } catch (err) {
+    console.error('[contacto] No se pudo guardar en el panel:', err.message);
+    return false;
+  }
+}
+
 let transporter = null;
 function getTransporter() {
   if (transporter) return transporter;
@@ -94,6 +121,8 @@ router.post(
         .join('') +
       '</table>';
 
+    const saved = await saveToPanel(data, utm);
+
     const t = getTransporter();
     if (!t) {
       // Sin SMTP configurado (desarrollo): se loguea y se responde OK.
@@ -113,6 +142,8 @@ router.post(
       res.json({ ok: true });
     } catch (err) {
       console.error('[contacto] Error enviando mail:', err.message);
+      // Si al menos quedó en el panel, la consulta no se pierde: se la damos por recibida.
+      if (saved) return res.json({ ok: true });
       res.status(502).json({
         ok: false,
         error: 'No pudimos enviar tu consulta. Escribinos por WhatsApp y te respondemos enseguida.',

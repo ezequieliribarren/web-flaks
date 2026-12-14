@@ -11,6 +11,8 @@ const assertId = (id) => {
   if (!Number.isInteger(id) || id <= 0) throw new Error('tenantId inválido');
   return id;
 };
+// Día calendario de Argentina (UTC-3 fijo) de una columna o expresión en UTC.
+const DAY_AR = (expr) => `DATE(DATE_SUB(${expr}, INTERVAL 3 HOUR))`;
 const json = (v) => (v === undefined || v === null ? null : JSON.stringify(v));
 
 // ---------- Global (solo superadmin) ----------
@@ -126,18 +128,29 @@ function forTenant(tenantId) {
         );
         return { id: r.insertId, publicId: pid, duplicate: false };
       },
+      // Consulta del formulario de contacto del sitio: queda en el panel con todo lo que dejó la persona.
+      async fromContactForm({ name, phone, email, service, detail, message, answers, consentText }) {
+        const pid = sec.publicId();
+        const r = await db.query(
+          'INSERT INTO leads (tenant_id, public_id, name, industry, phone, email, service, need, answers, consent_at, consent_text) VALUES (?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(),?)',
+          [tid, pid, name, service || null, phone, email || null, service || null, [detail, message].filter(Boolean).join('\n') || null, json(answers), consentText ?? null]
+        );
+        return { id: r.insertId, publicId: pid };
+      },
       // stage: 'new' = por contactar, 'contacted' = ya contactado; sin stage = todos.
-      list({ stage, limit = 100, offset = 0 } = {}) {
+      list({ stage, today = false, limit = 100, offset = 0 } = {}) {
         const lim = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 500);
         const off = Math.max(parseInt(offset, 10) || 0, 0);
         if (stage && !STAGES.includes(stage)) throw new Error('Etapa inválida');
         return db.query(
-          `SELECT public_id, name, industry, phone, stage, answers, created_at FROM leads
-            WHERE tenant_id = ? ${stage ? 'AND stage = ?' : ''} ORDER BY id DESC LIMIT ${lim} OFFSET ${off}`,
+          `SELECT public_id, name, industry, phone, email, service, need, stage, answers, created_at FROM leads
+            WHERE tenant_id = ? ${stage ? 'AND stage = ?' : ''} ${today ? `AND ${DAY_AR('created_at')} = ${DAY_AR('UTC_TIMESTAMP()')}` : ''}
+            ORDER BY id DESC LIMIT ${lim} OFFSET ${off}`,
           stage ? [tid, stage] : [tid]
         );
       },
       // Métricas anónimas (sin nombre, teléfono, IP ni cookie): solo tipo de evento, origen, página y dispositivo.
+      // "Hoy" y las series diarias se cuentan por día calendario de Argentina (UTC-3, sin horario de verano).
       async stats(days = 30) {
         const since = 'DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)';
         const ev = await db.query(
@@ -150,10 +163,53 @@ function forTenant(tenantId) {
              FROM leads WHERE tenant_id = ? AND created_at > ${since} GROUP BY source`,
           [tid, days]
         );
-        const out = { days, float: { open: 0, start: 0, leads: 0 }, promo: { open: 0, start: 0, leads: 0 } };
-        for (const r of ev) if (out[r.source]) out[r.source][r.type] = Number(r.n);
+        const out = { days, float: { open: 0, start: 0, leads: 0 }, promo: { open: 0, start: 0, leads: 0 }, form: { leads: 0 } };
+        for (const r of ev) if (out[r.source] && r.type in out[r.source]) out[r.source][r.type] = Number(r.n);
         for (const r of ld) if (out[r.source]) out[r.source].leads = Number(r.n);
-        return out;
+
+        const today = { open: 0, start: 0, leads: 0, assistant: 0, form: 0, pending: 0 };
+        const tl = await db.query(
+          `SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(answers, '$.source')), 'float') AS source, COUNT(*) AS n, SUM(stage = 'new') AS pending
+             FROM leads WHERE tenant_id = ? AND ${DAY_AR('created_at')} = ${DAY_AR('UTC_TIMESTAMP()')} GROUP BY source`, [tid]);
+        for (const r of tl) { today.leads += Number(r.n); today.pending += Number(r.pending || 0); if (r.source === 'form') today.form += Number(r.n); else today.assistant += Number(r.n); }
+        const te = await db.query(
+          `SELECT type, COUNT(*) AS n FROM events WHERE tenant_id = ? AND type IN ('open','start') AND ${DAY_AR('created_at')} = ${DAY_AR('UTC_TIMESTAMP()')} GROUP BY type`, [tid]);
+        for (const r of te) today[r.type] = Number(r.n);
+
+        // Serie diaria (más viejo → más nuevo), con los días sin movimiento en cero.
+        const dayEv = await db.query(
+          `SELECT ${DAY_AR('created_at')} AS d, type, COUNT(*) AS n FROM events
+            WHERE tenant_id = ? AND type IN ('open','start') AND created_at > ${since} GROUP BY d, type`, [tid, days + 1]);
+        const dayLd = await db.query(
+          `SELECT ${DAY_AR('created_at')} AS d, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(answers, '$.source')), 'float') AS source, COUNT(*) AS n FROM leads
+            WHERE tenant_id = ? AND created_at > ${since} GROUP BY d, source`, [tid, days + 1]);
+        const nowAr = new Date(Date.now() - 3 * 3600 * 1000);
+        const series = [];
+        const idx = {};
+        for (let i = days - 1; i >= 0; i--) {
+          const d = new Date(nowAr.getTime() - i * 86400000).toISOString().slice(0, 10);
+          idx[d] = { day: d, open: 0, start: 0, assistant: 0, form: 0 };
+          series.push(idx[d]);
+        }
+        const key = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+        for (const r of dayEv) { const o = idx[key(r.d)]; if (o) o[r.type] = Number(r.n); }
+        for (const r of dayLd) { const o = idx[key(r.d)]; if (o) o[r.source === 'form' ? 'form' : 'assistant'] += Number(r.n); }
+
+        // Dónde se genera el interés: páginas, dispositivos y campañas (solo conteos).
+        const pages = await db.query(
+          `SELECT JSON_UNQUOTE(JSON_EXTRACT(meta, '$.page')) AS label, COUNT(*) AS n FROM events
+            WHERE tenant_id = ? AND type = 'open' AND created_at > ${since} AND JSON_EXTRACT(meta, '$.page') IS NOT NULL GROUP BY label ORDER BY n DESC LIMIT 8`, [tid, days]);
+        const devices = await db.query(
+          `SELECT JSON_UNQUOTE(JSON_EXTRACT(meta, '$.device')) AS label, COUNT(*) AS n FROM events
+            WHERE tenant_id = ? AND type = 'open' AND created_at > ${since} AND JSON_EXTRACT(meta, '$.device') IS NOT NULL GROUP BY label`, [tid, days]);
+        const campaigns = await db.query(
+          `SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(answers, '$.utm.utm_campaign')), JSON_UNQUOTE(JSON_EXTRACT(answers, '$.utm.utm_source'))) AS label, COUNT(*) AS n FROM leads
+            WHERE tenant_id = ? AND created_at > ${since} GROUP BY label HAVING label IS NOT NULL ORDER BY n DESC LIMIT 8`, [tid, days]);
+        const leadPages = await db.query(
+          `SELECT JSON_UNQUOTE(JSON_EXTRACT(answers, '$.page')) AS label, COUNT(*) AS n FROM leads
+            WHERE tenant_id = ? AND created_at > ${since} GROUP BY label HAVING label IS NOT NULL ORDER BY n DESC LIMIT 8`, [tid, days]);
+        const pick = (rows) => rows.map((r) => ({ label: String(r.label), n: Number(r.n) }));
+        return { ...out, today, series, pages: pick(pages), devices: pick(devices), campaigns: pick(campaigns), leadPages: pick(leadPages) };
       },
       async count() {
         const rows = await db.query("SELECT SUM(stage = 'new') AS pending, COUNT(*) AS total FROM leads WHERE tenant_id = ?", [tid]);

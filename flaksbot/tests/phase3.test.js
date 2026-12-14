@@ -156,7 +156,7 @@ test('panel: cada empresa ve solo sus prospectos; se marca como contactado', asy
   assert.equal(a.status, 200);
   assert.ok(a.json.leads.length >= 3);
   assert.ok(a.json.leads.every((l) => l.name !== 'Beto'), 'no ve a los de la otra empresa');
-  assert.deepEqual(Object.keys(a.json.leads[0]).sort(), ['business', 'campaign', 'contacted', 'createdAt', 'device', 'id', 'name', 'page', 'phone', 'promo', 'referrer', 'source', 'stage']);
+  assert.deepEqual(Object.keys(a.json.leads[0]).sort(), ['business', 'campaign', 'contacted', 'createdAt', 'device', 'email', 'id', 'message', 'name', 'page', 'phone', 'promo', 'referrer', 'source', 'stage']);
   const b = await adm('GET', '/leads', { who: ctx.opB });
   assert.deepEqual(b.json.leads.map((l) => l.name), ['Beto']);
 
@@ -221,4 +221,43 @@ test('el panel y el widget se sirven bien: panel sin indexar; widget sin datos e
   const code = await w.text();
   assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(code), 'el widget no guarda nada en el navegador');
   assert.match(code, /wa\.me/);
+});
+
+test('formulario de contacto del sitio: queda en el panel, en "Hoy" y en las métricas', async () => {
+  process.env.FLAKSBOT_SITE_KEY = ctx.A.siteKey;
+  const app = express();
+  app.use(require('../../routes/contact'));
+  const srv = await new Promise((r) => { const x = app.listen(0, '127.0.0.1', () => r(x)); });
+  try {
+    const url = `http://127.0.0.1:${srv.address().port}/api/contacto`;
+    const send = (b) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    const ok = await send({ nombre: 'Lucía Form', email: 'lucia@ejemplo.com', telefono: '11 4444-9999', servicio: 'Sitio web', detalle: 'Presupuesto', mensaje: 'Necesito una web', origen: '/sitio-web', utm_campaign: 'verano' });
+    assert.equal(ok.status, 200);
+    assert.equal((await send({ nombre: 'Bot', telefono: '1144449999', website: 'http://spam' })).status, 200, 'honeypot responde ok');
+    assert.equal((await send({ nombre: 'X', telefono: '1' })).status, 422, 'validación intacta');
+
+    const all = (await adm('GET', '/leads?limit=500', { who: ctx.opA })).json.leads;
+    assert.equal(all.filter((l) => l.name === 'Bot').length, 0, 'el honeypot no se guarda');
+    const f = all.find((l) => l.name === 'Lucía Form');
+    assert.ok(f, 'la consulta del formulario está en el panel');
+    assert.deepEqual([f.source, f.email, f.business, f.page, f.campaign], ['form', 'lucia@ejemplo.com', 'Sitio web', '/sitio-web', 'verano']);
+    assert.match(f.message, /Presupuesto\nNecesito una web/);
+    assert.ok(!(await adm('GET', '/leads?limit=500', { who: ctx.opB })).json.leads.some((l) => l.name === 'Lucía Form'), 'otra empresa no la ve');
+
+    const hoy = (await adm('GET', '/leads?today=1', { who: ctx.opA })).json.leads;
+    assert.ok(hoy.some((l) => l.name === 'Lucía Form'), 'aparece en Hoy');
+    const st = (await adm('GET', '/stats?days=7', { who: ctx.opA })).json.stats;
+    assert.equal(st.form.leads, 1);
+    assert.ok(st.today.form === 1 && st.today.leads >= 1 && st.today.assistant >= 1);
+    assert.equal(st.series.length, 7);
+    const last = st.series[6];
+    assert.ok(last.form === 1 && last.assistant >= 1, 'la serie diaria cuenta el día de hoy');
+    assert.ok(st.campaigns.some((c) => c.label === 'verano'));
+    assert.ok(st.leadPages.some((p) => p.label === '/sitio-web'));
+    const o = (await adm('GET', '/stats', { who: ctx.opB })).json.stats;
+    assert.equal(o.form.leads, 0);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    delete process.env.FLAKSBOT_SITE_KEY;
+  }
 });
