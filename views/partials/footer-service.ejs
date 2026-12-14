@@ -2,10 +2,10 @@
   <div class="container">
     <div class="footer-grid footer-grid--min">
       <div class="footer-brand">
-        <a class="brand" href="/" aria-label="FLAKS, ir al inicio"><%- include('logo', { variant: 'header' }) %></a>
+        <% if (locals.paid) { %><span class="brand" role="img" aria-label="FLAKS"><%- include('logo', { variant: 'header' }) %></span><% } else { %><a class="brand" href="/" aria-label="FLAKS, ir al inicio"><%- include('logo', { variant: 'header' }) %></a><% } %>
         <p>Agencia digital de Buenos Aires.</p>
       </div>
-      <div class="footer-col">
+      <% if (!locals.paid) { %><div class="footer-col">
         <h2>Servicios</h2>
         <ul>
           <li><a href="/landing-page">Landing Pages</a></li>
@@ -16,7 +16,7 @@
           <li><a href="/blog">Blog y guías</a></li>
           <li><a href="/">Volver al inicio</a></li>
         </ul>
-      </div>
+      </div><% } %>
       <div class="footer-col">
         <h2>Contacto</h2>
         <ul>

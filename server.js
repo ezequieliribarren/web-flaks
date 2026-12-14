@@ -108,6 +108,8 @@ app.use((req, res, next) => {
     clarityId: process.env.CLARITY_ID || '',
     // FlaksBot reemplaza al WhatsApp flotante en todo el sitio, y solo si está configurado (clave pública + base de datos).
     flaksbot: process.env.FLAKSBOT_SITE_KEY && require('./flaksbot/db/pool').configured() ? { key: process.env.FLAKSBOT_SITE_KEY } : null,
+    // Visita que llega desde un anuncio (clic de Google Ads o utm_medium de pago): las landings muestran una versión sin salidas.
+    paid: !!req.query.gclid || /^(cpc|ppc|paid|paidsearch|paid_search|sem)$/i.test(String(req.query.utm_medium || '')),
     isProd: process.env.NODE_ENV === 'production',
     enHorario: require('./lib/horario').enHorario(),
     bookingUrl: process.env.BOOKING_URL || site.bookingUrl || wa('Hola FLAKS! Quiero agendar una llamada.'),

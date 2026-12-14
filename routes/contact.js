@@ -1,7 +1,7 @@
 // POST /api/contacto: honeypot + validación + rate limit + nodemailer.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const nodemailer = require('nodemailer');
+const { getTransporter, esc } = require('../lib/mailer');
 
 const router = express.Router();
 
@@ -18,8 +18,6 @@ const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_c
 
 const clean = (v, max = 500) =>
   String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
-const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const esc = (s) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
 // Copia la consulta en el panel de FlaksBot (si está configurado). Nunca rompe el formulario: si falla, se loguea y
 // el mail sigue su camino. Devuelve true si quedó guardada.
@@ -46,21 +44,6 @@ async function saveToPanel(data, utm) {
     console.error('[contacto] No se pudo guardar en el panel:', err.message);
     return false;
   }
-}
-
-let transporter = null;
-function getTransporter() {
-  if (transporter) return transporter;
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
-  const port = Number(SMTP_PORT) || 465;
-  transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
-  return transporter;
 }
 
 router.post(
