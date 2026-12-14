@@ -1,28 +1,35 @@
 <script nonce="<%= nonce %>">
-  // Carga diferida de Clarity (no mide conversiones): tras load + un momento de reposo, o en la primera interacción.
-  // GTM NO se difiere: un clic en WhatsApp antes de que cargue perdería la conversión.
-  window.flaksLater = function (fn) {
+  // Carga diferida de scripts de terceros (Clarity y Google Tag Manager): se cargan en la primera interacción de la persona
+  // (mover el mouse, tocar, scrollear, teclear) o, si no hace nada, a los `maxWait` ms de terminar de cargar la página.
+  // Así no compiten con lo que se ve primero (velocidad de la landing para Google Ads).
+  // Los eventos de conversión (whatsapp_click, generate_lead, flaksbot_*) se guardan en window.dataLayer y GTM los procesa
+  // todos apenas carga, en orden: no se pierde ninguno por cargar más tarde.
+  var FL_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'];
+  window.flaksLater = function (fn, maxWait) {
     var done = false;
     function run() {
       if (done) return;
       done = true;
-      ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (e) { removeEventListener(e, run); });
+      FL_EVENTS.forEach(function (e) { removeEventListener(e, run); });
       fn();
     }
-    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (e) { addEventListener(e, run, { passive: true, once: true }); });
-    function idle() { (window.requestIdleCallback || function (cb) { setTimeout(cb, 200); })(run, { timeout: 2500 }); }
+    FL_EVENTS.forEach(function (e) { addEventListener(e, run, { passive: true, once: true }); });
+    function idle() {
+      if (maxWait) { setTimeout(run, maxWait); return; }
+      (window.requestIdleCallback || function (cb) { setTimeout(cb, 200); })(run, { timeout: 2500 });
+    }
     if (document.readyState === 'complete') idle(); else addEventListener('load', idle);
   };
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ page_type: '<%= pageKey === "home" ? "home" : (["landing-page","sitio-web","tienda-digital"].includes(pageKey) ? "service" : (["blog","blog-post"].includes(pageKey) ? "blog" : "other")) %>', page_service: '<%= pageKey %>' });
 </script>
 <% if (gtmId) { %><!-- Google Tag Manager -->
-<script nonce="<%= nonce %>">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+<script nonce="<%= nonce %>">window.flaksLater(function(){(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;var n=d.querySelector('[nonce]');
 n&&j.setAttribute('nonce',n.nonce||n.getAttribute('nonce'));f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','<%= gtmId %>');</script>
+})(window,document,'script','dataLayer','<%= gtmId %>');},8000);</script>
 <!-- End Google Tag Manager --><% } %>
 <% if (clarityId) { %><!-- Microsoft Clarity -->
 <script nonce="<%= nonce %>">window.flaksLater(function(){(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","<%= clarityId %>");});</script><% } %>
