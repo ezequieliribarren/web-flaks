@@ -5,8 +5,32 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const db = require('../db/pool');
 const repo = require('./repo');
+const mailer = require('../../lib/mailer');
+const { esc } = mailer;
 
 const CONSENT_TEXT = 'Aceptó la política de privacidad al enviar el formulario del asistente.';
+
+// Aviso por mail a ventas@ por cada prospecto nuevo. Es "best effort": si falla, el prospecto igual queda en el panel.
+async function notifyLead(l) {
+  const t = mailer.getTransporter();
+  if (!t) return;
+  const rows = [
+    ['Nombre', l.name], ['A qué se dedica', l.industry], ['WhatsApp', l.phone],
+    ['Llegó desde', l.source === 'promo' ? 'Cartel de descuento' + (l.promo ? ' (' + l.promo + ')' : '') : 'Botón de WhatsApp'],
+    ['Página', l.page || '—'], ['Campaña', l.campaign || (l.gclid ? 'Google Ads' : '—')], ['Dispositivo', l.device || '—'],
+  ];
+  const wa = 'https://wa.me/' + (l.phone.startsWith('54') ? l.phone : '549' + l.phone.replace(/^0/, '').replace(/^9/, ''));
+  const text = rows.map(([k, v]) => k + ': ' + v).join('\n') + '\nEscribirle: ' + wa + '\nPanel: https://flaks.com.ar/flaksbot/panel';
+  const html = '<table cellpadding="6" style="font-family:Arial,sans-serif;font-size:14px;border-collapse:collapse">' +
+    rows.map(([k, v]) => '<tr><td style="color:#666;border-bottom:1px solid #eee"><b>' + esc(k) + '</b></td><td style="border-bottom:1px solid #eee">' + esc(v) + '</td></tr>').join('') +
+    '</table><p><a href="' + esc(wa) + '">Escribirle por WhatsApp</a> · <a href="https://flaks.com.ar/flaksbot/panel">Abrir el panel</a></p>';
+  await t.sendMail({
+    from: process.env.MAIL_FROM || process.env.SMTP_USER,
+    to: process.env.MAIL_TO || 'ventas@flaks.com.ar',
+    subject: 'Nuevo prospecto del asistente — ' + l.name + (l.source === 'promo' ? ' (descuento)' : ''),
+    text, html,
+  });
+}
 
 const router = express.Router();
 const fail = (res, status, error) => res.status(status).json({ ok: false, error });
@@ -146,7 +170,7 @@ router.post(
     if (phone.length < 8 || phone.length > 15) return fail(res, 400, 'Revisá el número de WhatsApp (solo números, con código de área).');
 
     const utm = {};
-    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) if (req.body?.utm?.[k]) utm[k] = str(req.body.utm[k], 100);
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid']) if (req.body?.utm?.[k]) utm[k] = str(req.body.utm[k], k === 'gclid' ? 200 : 100);
     const page = pathOf(req.body?.page); // solo la ruta: se descarta cualquier parámetro de la URL
     const source = cleanSource(req.body?.source);
     const lead = await repo.forTenant(Number(tenant.id)).leads.capture({
@@ -163,6 +187,10 @@ router.post(
       },
       consentText: CONSENT_TEXT,
     });
+    if (!lead.duplicate) {
+      notifyLead({ name, industry, phone, source, promo: cleanPromo(req.body?.promo), page, campaign: utm.utm_campaign || utm.utm_source || '', gclid: utm.gclid, device: cleanDevice(req.body?.device) })
+        .catch((e) => console.error('[flaksbot] No se pudo enviar el aviso por mail:', e.message));
+    }
     res.status(lead.duplicate ? 200 : 201).json({ ok: true });
   })
 );

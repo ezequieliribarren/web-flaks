@@ -204,7 +204,7 @@
 <% if (page.faqAfterShowcase) { %><%- include('partials/service-faq') %><% } %>
 
 <!-- ===================== OTROS SERVICIOS ===================== -->
-<% if (locals.guides && guides.length) { %>
+<% if (!locals.paid && locals.guides && guides.length) { %>
 <section class="section s-guides" aria-labelledby="guides-title">
   <div class="container">
     <h2 class="eyebrow" id="guides-title">Guías relacionadas</h2>
@@ -215,7 +215,7 @@
 </section>
 <% } %>
 
-<section class="s-cross" aria-labelledby="cross-title">
+<% if (!locals.paid) { %><section class="s-cross" aria-labelledby="cross-title">
   <div class="container">
     <% if (page.crossLink) { %>
     <h2 class="s-cross__title" id="cross-title"><%= page.crossLink.text %> <a href="<%= page.crossLink.href %>"><%= page.crossLink.label %></a>.</h2>
@@ -230,7 +230,7 @@
       </a></li><% }) %>
     </ul>
   </div>
-</section>
+</section><% } %>
 
 <!-- ===================== CONTACTO ===================== -->
 <section class="section s-contact" id="contacto" aria-labelledby="contacto-title">
@@ -250,7 +250,7 @@
 
 <% if (page.promo) { %>
 <!-- Popup de descuento: aparece una vez por sesión al llegar a los planes -->
-<div class="promo" role="dialog" aria-modal="false" aria-labelledby="promo-title" hidden data-promo data-promo-id="<%= page.promo.id %>" data-promo-trigger="<%= page.promo.trigger || 'planes' %>">
+<div class="promo<%= locals.flaksbot ? ' promo--bot' : '' %>" role="dialog" aria-modal="false" aria-labelledby="promo-title" hidden data-promo data-promo-id="<%= page.promo.id %>" data-promo-trigger="<%= page.promo.trigger || 'planes' %>">
   <button class="promo__close" type="button" aria-label="Cerrar" data-promo-close><%- include('partials/icon', { name: 'x' }) %></button>
   <p class="promo__badge" aria-hidden="true"><%= page.promo.badge %></p>
   <div class="promo__body">

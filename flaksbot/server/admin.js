@@ -119,7 +119,7 @@ const leadView = (l) => {
   return {
     id: l.public_id, name: l.name, business: l.industry, phone: l.phone, email: l.email || null, message: l.need || null, contacted: l.stage !== 'new', stage: l.stage, createdAt: l.created_at,
     page: a.page || null, source: a.source || 'float', promo: a.promo || null, referrer: a.referrer || null, device: a.device || null,
-    campaign: (a.utm && (a.utm.utm_campaign || a.utm.utm_source)) || null,
+    campaign: (a.utm && (a.utm.utm_campaign || a.utm.utm_source)) || null, ads: !!(a.utm && a.utm.gclid),
   };
 };
 

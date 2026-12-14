@@ -156,7 +156,7 @@ test('panel: cada empresa ve solo sus prospectos; se marca como contactado', asy
   assert.equal(a.status, 200);
   assert.ok(a.json.leads.length >= 3);
   assert.ok(a.json.leads.every((l) => l.name !== 'Beto'), 'no ve a los de la otra empresa');
-  assert.deepEqual(Object.keys(a.json.leads[0]).sort(), ['business', 'campaign', 'contacted', 'createdAt', 'device', 'email', 'id', 'message', 'name', 'page', 'phone', 'promo', 'referrer', 'source', 'stage']);
+  assert.deepEqual(Object.keys(a.json.leads[0]).sort(), ['ads', 'business', 'campaign', 'contacted', 'createdAt', 'device', 'email', 'id', 'message', 'name', 'page', 'phone', 'promo', 'referrer', 'source', 'stage']);
   const b = await adm('GET', '/leads', { who: ctx.opB });
   assert.deepEqual(b.json.leads.map((l) => l.name), ['Beto']);
 
@@ -219,7 +219,8 @@ test('el panel y el widget se sirven bien: panel sin indexar; widget sin datos e
   assert.equal(w.status, 200);
   assert.equal(w.headers.get('cross-origin-resource-policy'), 'cross-origin');
   const code = await w.text();
-  assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(code), 'el widget no guarda nada en el navegador');
+  assert.ok(!/localStorage|document\.cookie|\.setItem|\.removeItem/.test(code), 'el widget no guarda nada en el navegador');
+  assert.equal((code.match(/sessionStorage/g) || []).length, 1, 'solo lee la campaña que dejó el sitio');
   assert.match(code, /wa\.me/);
 });
 
@@ -259,5 +260,31 @@ test('formulario de contacto del sitio: queda en el panel, en "Hoy" y en las mé
   } finally {
     await new Promise((r) => srv.close(r));
     delete process.env.FLAKSBOT_SITE_KEY;
+  }
+});
+
+test('aviso por mail por cada prospecto nuevo del asistente (con campaña de Google Ads), sin duplicar', async () => {
+  const mailer = require('../../lib/mailer');
+  const orig = mailer.getTransporter;
+  const sent = [];
+  mailer.getTransporter = () => ({ sendMail: async (m) => { sent.push(m); } });
+  try {
+    const r = await post('/lead', lead({ name: 'Mail <b>Pepe</b>', phone: '1199990001', utm: { utm_campaign: 'enero', gclid: 'ABC123' } }));
+    assert.equal(r.status, 201);
+    await new Promise((x) => setTimeout(x, 100));
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].subject, /Nuevo prospecto del asistente/);
+    assert.match(sent[0].html, /Mail &lt;b&gt;Pepe&lt;\/b&gt;/, 'el nombre va escapado');
+    assert.match(sent[0].text, /wa\.me\/5491199990001/);
+    assert.match(sent[0].text, /Campaña: enero/);
+    await post('/lead', lead({ name: 'Mail Pepe', phone: '1199990001', utm: { utm_campaign: 'enero', gclid: 'ABC123' } }));
+    await new Promise((x) => setTimeout(x, 100));
+    assert.equal(sent.length, 1, 'el repetido no vuelve a avisar');
+    mailer.getTransporter = () => ({ sendMail: async () => { throw new Error('smtp caído'); } });
+    assert.equal((await post('/lead', lead({ name: 'Otro', phone: '1199990002' }))).status, 201, 'si el mail falla, el prospecto igual se guarda');
+    const l = (await adm('GET', '/leads?limit=500', { who: ctx.opA })).json.leads.find((x) => x.name === 'Mail Pepe');
+    assert.ok(l.ads && l.campaign === 'enero');
+  } finally {
+    mailer.getTransporter = orig;
   }
 });

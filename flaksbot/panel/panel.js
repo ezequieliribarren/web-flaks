@@ -100,7 +100,8 @@
     var parts = [];
     if (l.email) parts.push(l.email);
     if (l.page) parts.push('Página ' + l.page);
-    if (l.campaign) parts.push('Campaña ' + l.campaign);
+    if (l.ads) parts.push('Google Ads' + (l.campaign ? ' · ' + l.campaign : ''));
+    else if (l.campaign) parts.push('Campaña ' + l.campaign);
     else if (l.referrer && l.referrer.indexOf('flaks.com.ar') < 0) parts.push('Desde ' + (REF[l.referrer] || l.referrer));
     if (l.device) parts.push(l.device === 'mobile' ? 'Celular' : 'Computadora');
     return parts.join(' · ');

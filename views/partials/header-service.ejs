@@ -3,7 +3,7 @@
 %>
 <header class="site-header" data-header>
   <div class="container">
-    <a class="brand" href="/" aria-label="FLAKS, ir al inicio"><%- include('logo', { variant: 'header' }) %></a>
+    <% if (locals.paid) { %><span class="brand" role="img" aria-label="FLAKS"><%- include('logo', { variant: 'header' }) %></span><% } else { %><a class="brand" href="/" aria-label="FLAKS, ir al inicio"><%- include('logo', { variant: 'header' }) %></a><% } %>
     <nav class="nav" aria-label="Secciones de la página">
       <ul>
         <% navItems.forEach(function (it) { %><li><a href="#<%= it.id %>" data-nav="<%= it.id %>"><%= it.label %></a></li>

@@ -207,8 +207,10 @@
     if (link) { link.href = url; link.setAttribute('data-wa', PROMO ? 'promo' : 'float'); link.click(); link.setAttribute('data-wa', 'float'); } else { try { window.open(url, '_blank', 'noopener'); } catch (err) {} }
     track('flaksbot_lead_captured');
     track('flaksbot_whatsapp_click');
-    var utm = {}, p = new URLSearchParams(location.search);
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) { if (p.get(k)) utm[k] = p.get(k); });
+    // Campaña: de la URL actual o, si la persona ya navegó por el sitio, la que guardó el sitio al llegar (solo lectura).
+    var utm = {}, p = new URLSearchParams(location.search), saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem('flaks_utm') || '{}'); } catch (e) { saved = {}; }
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid'].forEach(function (k) { var v = p.get(k) || saved[k]; if (v) utm[k] = String(v).slice(0, 200); });
     fetch(API + '/lead', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
       body: JSON.stringify({ key: KEY, name: d.name, business: d.business, phone: d.phone, website: $('#fb-web').value, page: location.origin + location.pathname, utm: utm, source: source(), promo: PROMO ? PROMO.id : null, device: device(), referrer: (function () { try { return document.referrer ? new URL(document.referrer).origin : ''; } catch (e) { return ''; } })() })
