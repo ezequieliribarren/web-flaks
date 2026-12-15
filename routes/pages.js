@@ -1,14 +1,26 @@
 const express = require('express');
 const { site, services, faq, projects, chapters, reviews, social, projectsForPage } = require('../lib/content');
 const seo = require('../lib/seo');
+const markdown = require('../lib/markdown');
+
+// Portada y /nosotros responden Markdown si el pedido lo prefiere (Accept: text/markdown); el HTML sigue por defecto.
+// Vary: Accept se suma siempre (res.vary no pisa otros valores) para que ninguna caché mezcle las dos versiones.
+function sendMarkdownIfAsked(req, res, build) {
+  res.vary('Accept');
+  if (req.accepts(['text/html', 'text/markdown']) !== 'text/markdown') return false;
+  res.type('text/markdown; charset=utf-8').send(build(res.locals.siteUrl));
+  return true;
+}
 const { posts } = require('./blog');
 
 const router = express.Router();
 
 router.get('/', (req, res) => {
   const { siteUrl, whatsapp } = res.locals;
-  // Anuncia el resumen para asistentes de IA. append (no set) para no pisar otros Link.
+  // Anuncia el resumen y la versión Markdown para asistentes de IA. append (no set) para no pisar otros Link.
   res.append('Link', `<${siteUrl}/llms.txt>; rel="describedby"; type="text/plain"`);
+  res.append('Link', `<${siteUrl}/>; rel="alternate"; type="text/markdown"`);
+  if (sendMarkdownIfAsked(req, res, markdown.home)) return;
   res.render('home', {
     title: site.home.metaTitle,
     description: site.home.metaDescription,
@@ -76,6 +88,8 @@ for (const slug of Object.keys(services.pages)) {
 
 router.get('/nosotros', (req, res) => {
   const { siteUrl, whatsapp } = res.locals;
+  res.append('Link', `<${siteUrl}/nosotros>; rel="alternate"; type="text/markdown"`);
+  if (sendMarkdownIfAsked(req, res, markdown.about)) return;
   res.render('nosotros', {
     title: 'Quiénes somos | FLAKS Agencia Digital en Buenos Aires',
     description: 'FLAKS es una agencia digital de Buenos Aires: sitios web, tiendas online, redes sociales y pauta publicitaria con un solo equipo.',
@@ -90,6 +104,22 @@ router.get('/nosotros', (req, res) => {
       seo.organization(siteUrl, whatsapp),
       seo.aboutPage(siteUrl),
       seo.breadcrumb(siteUrl, { name: 'Quiénes somos', slug: 'nosotros' }),
+    ],
+  });
+});
+
+router.get('/contacto', (req, res) => {
+  const { siteUrl, whatsapp } = res.locals;
+  res.render('contacto', {
+    title: 'Contacto | FLAKS Agencia Digital en Buenos Aires',
+    description: 'Escribile a FLAKS por WhatsApp, email o el formulario: te respondemos en el día hábil con una propuesta clara, sin compromiso.',
+    pageKey: 'contacto',
+    bodyClass: 'page-contact',
+    styles: ['/css/home.css'],
+    jsonLd: [
+      seo.organization(siteUrl, whatsapp),
+      seo.contactPage(siteUrl),
+      seo.breadcrumb(siteUrl, { name: 'Contacto', slug: 'contacto' }),
     ],
   });
 });
