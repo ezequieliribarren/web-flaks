@@ -4,7 +4,7 @@
  *   data-offset-bottom (px), data-offset-bottom-mobile (px), data-mobile-max (px, ancho hasta el que rige el offset móvil; 480 por defecto).
  * La página puede esconder el botón: marcando elementos con data-flaksbot-hide (se esconde mientras están en pantalla,
  *   por ejemplo un formulario de contacto) o con los eventos window 'flaksbot:hide' / 'flaksbot:show' (detail.reason).
- * Hace una sola cosa: pide nombre, rubro y número, guarda el prospecto y abre WhatsApp.
+ * Hace una sola cosa: pide nombre, número y (opcional) rubro, guarda el prospecto y abre WhatsApp.
  * Vive en un Shadow DOM: no hereda ni pisa los estilos de la página. No guarda datos personales en el navegador. */
 (function () {
   'use strict';
@@ -86,6 +86,7 @@
     '.bubble .b1{display:block}',
     '.bubble small{display:block;margin-top:4px;font-weight:500;font-size:13px;color:#d6d1e6}',
     'label{display:block;margin:12px 0 5px;font-size:14px;font-weight:700;color:#fff}',
+    'label .opt{font-weight:500;color:#a9a3bf}',
     'input.f{font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #4a4266;background:#1d1830;color:#fff;padding:0 14px}',
     'input.f::placeholder{color:#a9a3bf}',
     'input.f[aria-invalid=true]{border-color:#ff8fa3}',
@@ -116,7 +117,7 @@
     '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble"><span class="b1">Antes de pasar a WhatsApp, contanos 3 datos.</span><small class="b2">Así te atendemos más rápido.</small></div></div>' +
     '<form class="form" novalidate autocomplete="on">' +
     '<label for="fb-name">¿Cómo te llamás?</label><input class="f" id="fb-name" name="name" maxlength="80" autocomplete="given-name" placeholder="Tu nombre" required><div class="err" id="e-name" aria-live="polite"></div>' +
-    '<label for="fb-biz">¿A qué te dedicás?</label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable" required><div class="err" id="e-biz" aria-live="polite"></div>' +
+    '<label for="fb-biz">¿A qué te dedicás? <span class="opt">(opcional)</span></label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable"><div class="err" id="e-biz" aria-live="polite"></div>' +
     '<label for="fb-tel">¿Cuál es tu número de WhatsApp?</label><input class="f" id="fb-tel" name="phone" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel" placeholder="Ej: 11 5555 5555" required><div class="err" id="e-tel" aria-live="polite"></div>' +
     '<div class="trap" aria-hidden="true"><label for="fb-web">No completar</label><input id="fb-web" name="website" tabindex="-1" autocomplete="off"></div>' +
     '<button type="submit" class="go">' + ICON_WA + '<span class="gotxt">Ir a WhatsApp</span></button></form>' +
@@ -211,7 +212,7 @@
     var n = $('#fb-name'), b = $('#fb-biz'), t = $('#fb-tel');
     var name = n.value.replace(/\s+/g, ' ').trim(), biz = b.value.replace(/\s+/g, ' ').trim(), digits = t.value.replace(/\D/g, '');
     setErr('#e-name', n, name.length < 2 ? 'Escribí tu nombre.' : '');
-    setErr('#e-biz', b, biz.length < 2 ? 'Contanos a qué te dedicás.' : '');
+    setErr('#e-biz', b, '');
     setErr('#e-tel', t, digits.length < 8 || digits.length > 15 ? 'Revisá el número: solo números, con código de área.' : '');
     var first = [n, b, t].filter(function (i) { return i.getAttribute('aria-invalid') === 'true'; })[0];
     if (first) { first.focus(); return null; }
@@ -221,7 +222,7 @@
   form.addEventListener('input', function () { if (!sent.start[source()]) { track('flaksbot_start'); beacon('start'); } });
 
   function waUrl(d) {
-    var text = (PROMO && PROMO.waText ? PROMO.waText : BASE_TEXT) + '\nSoy ' + d.name + ' y me dedico a ' + d.business + '. Mi número: ' + d.phone + '.';
+    var text = (PROMO && PROMO.waText ? PROMO.waText : BASE_TEXT) + '\nSoy ' + d.name + (d.business ? ' y me dedico a ' + d.business : '') + '. Mi número: ' + d.phone + '.';
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 
