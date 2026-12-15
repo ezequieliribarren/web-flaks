@@ -118,7 +118,7 @@ function forTenant(tenantId) {
           [tid, phone]
         );
         if (dup[0]) {
-          await db.query('UPDATE leads SET name = ?, industry = ?, answers = ? WHERE tenant_id = ? AND id = ?', [name, industry, json(answers), tid, dup[0].id]);
+          await db.query('UPDATE leads SET name = ?, industry = COALESCE(?, industry), answers = ? WHERE tenant_id = ? AND id = ?', [name, industry, json(answers), tid, dup[0].id]);
           return { id: dup[0].id, publicId: dup[0].public_id, duplicate: true };
         }
         const pid = sec.publicId();

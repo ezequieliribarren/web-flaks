@@ -122,9 +122,11 @@ test('el mismo número en 24 h no duplica el prospecto (lo actualiza)', async ()
   assert.deepEqual([rows[0].name, rows[0].industry], ['Ana P.', 'Moda']);
 });
 
-test('validaciones: nombre, rubro y número', async () => {
+test('validaciones: nombre y número (el rubro es opcional)', async () => {
   assert.equal((await post('/lead', lead({ name: ' ' }))).status, 400);
-  assert.equal((await post('/lead', lead({ business: 'x' }))).status, 400);
+  const sinRubro = await post('/lead', lead({ business: '', phone: '1177778888' }));
+  assert.equal(sinRubro.status, 201);
+  assert.equal((await db.query("SELECT industry FROM leads WHERE phone = '1177778888'"))[0].industry, null);
   assert.equal((await post('/lead', lead({ phone: '123' }))).status, 400);
   assert.equal((await post('/lead', lead({ phone: '1'.repeat(16) }))).status, 400);
   assert.equal((await post('/lead', lead({ phone: 'abc' }))).status, 400);

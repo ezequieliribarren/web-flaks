@@ -4,7 +4,7 @@
   const fid = isHome ? 'home' : page.slug;
   const serviceOptions = ['Landing page', 'Sitio web', 'Tienda online', 'Redes sociales', 'Pauta publicitaria', 'Todavía no sé, quiero asesoramiento'];
 %>
-<form class="form<%= locals.gtmCode ? ' gtm-form-' + gtmCode : '' %>" action="/api/contacto" method="post" novalidate data-contact-form data-form-location="<%= fid %>">
+<form class="form<%= locals.gtmCode ? ' gtm-form-' + gtmCode : '' %>" action="/api/contacto" method="post" novalidate data-contact-form data-flaksbot-hide data-form-location="<%= fid %>">
   <input type="hidden" name="origen" value="<%= currentPath %>">
   <% if (!isHome) { %><input type="hidden" name="servicio" value="<%= page.name %>"><% } %>
   <div class="hp" aria-hidden="true">

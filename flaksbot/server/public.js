@@ -1,6 +1,6 @@
 // API pública del widget: /flaksbot/api/public/*
 // Sin cookies ni sesión. Cada pedido debe llegar desde un dominio autorizado de la empresa (cabecera Origin).
-// Solo hay dos acciones: /config (a qué WhatsApp derivar) y /lead (guardar nombre, rubro y número).
+// Solo hay dos acciones: /config (a qué WhatsApp derivar) y /lead (guardar nombre, número y, si lo dejan, rubro).
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const db = require('../db/pool');
@@ -15,7 +15,7 @@ async function notifyLead(l) {
   const t = mailer.getTransporter();
   if (!t) return;
   const rows = [
-    ['Nombre', l.name], ['A qué se dedica', l.industry], ['WhatsApp', l.phone],
+    ['Nombre', l.name], ['A qué se dedica', l.industry || '—'], ['WhatsApp', l.phone],
     ['Llegó desde', l.source === 'promo' ? 'Cartel de descuento' + (l.promo ? ' (' + l.promo + ')' : '') : 'Botón de WhatsApp'],
     ['Página', l.page || '—'], ['Campaña', l.campaign || (l.gclid ? 'Google Ads' : '—')], ['Dispositivo', l.device || '—'],
   ];
@@ -166,7 +166,6 @@ router.post(
     const industry = str(req.body?.business, 120);
     const phone = String(req.body?.phone ?? '').replace(/\D/g, '');
     if (name.length < 2) return fail(res, 400, 'Escribí tu nombre.');
-    if (industry.length < 2) return fail(res, 400, 'Contanos a qué te dedicás.');
     if (phone.length < 8 || phone.length > 15) return fail(res, 400, 'Revisá el número de WhatsApp (solo números, con código de área).');
 
     const utm = {};
@@ -175,7 +174,7 @@ router.post(
     const source = cleanSource(req.body?.source);
     const lead = await repo.forTenant(Number(tenant.id)).leads.capture({
       name,
-      industry,
+      industry: industry || null, // el rubro es opcional
       phone,
       answers: {
         page,

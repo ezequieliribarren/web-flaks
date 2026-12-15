@@ -60,6 +60,8 @@
     toggle.querySelector('.sr-only').textContent = open ? 'Cerrar menú' : 'Abrir menú';
     menu.hidden = !open;
     d.body.classList.toggle('menu-open', open);
+    // El botón flotante del asistente tapaba el "Hablar por WhatsApp" del menú: se corre mientras el menú está abierto.
+    window.dispatchEvent(new CustomEvent(open ? 'flaksbot:hide' : 'flaksbot:show', { detail: { reason: 'menu' } }));
     if (window.lenis) { open ? window.lenis.stop() : window.lenis.start(); }
     if (open) {
       header.classList.remove('is-hidden');

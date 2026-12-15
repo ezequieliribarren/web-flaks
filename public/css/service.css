@@ -392,8 +392,8 @@
   .promo__badge { width: 54px; height: 54px; font-size: 1.1rem; }
   .promo__text { display: none; }
   .promo__title { font-size: var(--fs-base); }
-  /* Con el asistente activo, su botón flotante ocupa la esquina: el cartel se apoya arriba para no taparlo. */
-  .promo--bot { bottom: calc(168px + env(safe-area-inset-bottom)); }
+  /* Con el asistente activo, su botón flotante se esconde mientras el cartel está a la vista (service.js),
+     así el cartel queda apoyado sobre la barra fija y no se apilan tres capas. */
 }
 
 /* ---------- Capa de color FLAKS sobre capturas: se va al pasar el mouse (solo en equipos con mouse) ---------- */
