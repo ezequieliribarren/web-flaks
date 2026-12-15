@@ -14,7 +14,7 @@
       <span class="line"><span class="accent">digital<span class="hero__dot">.</span></span></span>
     </p>
     <div class="hero__bottom">
-      <p class="hero__sub">FLAKS es una agencia digital de Buenos Aires. Hacemos sitios web, tiendas online, contenido para redes y campañas de publicidad para que más gente encuentre tu negocio y te escriba.</p>
+      <p class="hero__sub"><%= site.about.intro %></p>
       <div class="hero__ctas" data-hero-fade>
         <a class="btn btn--primary" href="<%= wa() %>" target="_blank" rel="noopener" data-wa="nosotros-hero"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablemos<span class="sr-only"> Abre WhatsApp en una pestaña nueva</span></a>
         <a class="btn btn--ghost" href="/#proyectos">Ver proyectos</a>
@@ -35,8 +35,9 @@
 <section class="manifesto" id="manifiesto" aria-labelledby="manifesto-title">
   <div class="container">
     <h2 class="eyebrow" id="manifesto-title">En qué creemos</h2>
+    <%# El texto vive en data/site.json (about.manifesto); *así* marca el énfasis. %>
     <p class="manifesto__text" data-manifesto>
-      Una marca que se ve <em>profesional</em> vende más. Nuestro trabajo es que eso se note en <em>tus consultas.</em>
+      <%- site.about.manifesto.split('*').map(function (part, i) { const t = part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); return i % 2 ? '<em>' + t + '</em>' : t; }).join('') %>
     </p>
     <span class="speed-rule manifesto__rule" aria-hidden="true"><span></span><span></span><span></span></span>
   </div>
@@ -51,21 +52,11 @@
     </div>
     <ol class="steps" role="list" data-steps>
       <li class="steps__line" aria-hidden="true"><span data-steps-line></span></li>
-      <li class="step" data-step>
-        <span class="step__num">.01</span>
-        <h3>Todo en un lugar</h3>
-        <p class="muted">Sitio, redes y pauta con el mismo equipo. Tu web, tu contenido y tus anuncios hablan el mismo idioma.</p>
-      </li>
-      <li class="step" data-step>
-        <span class="step__num">.02</span>
-        <h3>Hecho a medida</h3>
-        <p class="muted">Diseñamos para tu marca y tu cliente. Sitios rápidos, livianos y pensados para Google y para pauta.</p>
-      </li>
-      <li class="step" data-step>
-        <span class="step__num">.03</span>
-        <h3>Claros y cerca</h3>
-        <p class="muted">Hablamos sin vueltas y por WhatsApp. Medimos las consultas que llegan y te respondemos en el día hábil.</p>
-      </li>
+      <% site.about.values.forEach(function (v, i) { %><li class="step" data-step>
+        <span class="step__num">.0<%= i + 1 %></span>
+        <h3><%= v.title %></h3>
+        <p class="muted"><%= v.text %></p>
+      </li><% }) %>
     </ol>
   </div>
 </section>

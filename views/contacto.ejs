@@ -1,0 +1,23 @@
+<%# Contacto: la misma sección de contacto de la portada, como página propia (el formulario es el parcial compartido, sin cambios). %>
+<section class="contact contact--page section" id="contacto" aria-labelledby="contact-title">
+  <div class="glow contact__glow" aria-hidden="true"></div>
+  <div class="container contact__grid">
+    <div class="contact__head">
+      <p class="eyebrow">Contacto</p>
+      <h1 class="contact__title" id="contact-title">¿Empezamos?</h1>
+    </div>
+    <div class="contact__intro">
+      <p class="lead">Contanos qué necesitás y te respondemos en el día hábil con una propuesta clara, sin compromiso.</p>
+      <a class="btn btn--primary contact__wa" href="<%= wa() %>" target="_blank" rel="noopener" data-wa="contacto-page"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablar por WhatsApp</a>
+      <ul class="contact__list" role="list">
+        <li><%- include('partials/icon', { name: 'whatsapp' }) %><a href="<%= wa() %>" target="_blank" rel="noopener" data-wa="contacto-page-list"><%= site.whatsappDisplay %></a></li>
+        <li><%- include('partials/icon', { name: 'mail' }) %><a href="mailto:<%= site.email %>"><%= site.email %></a></li>
+        <li><%- include('partials/icon', { name: 'instagram' }) %><a href="<%= site.instagram %>" target="_blank" rel="noopener"><%= site.instagramHandle %></a></li>
+        <li><%- include('partials/icon', { name: 'pin' }) %><span>Buenos Aires, Argentina</span></li>
+      </ul>
+    </div>
+    <div class="contact__form card">
+      <%- include('partials/contact-form', { variant: 'home' }) %>
+    </div>
+  </div>
+</section>
