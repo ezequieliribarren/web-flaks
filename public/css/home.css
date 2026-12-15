@@ -2,19 +2,6 @@
    FLAKS — Home
    ========================================================================== */
 
-/* ---------- Preloader ---------- */
-.preloader { display: none; }
-.js .preloader.is-active {
-  display: grid;
-  place-items: center;
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  background: var(--bg-deep);
-}
-.preloader__mark { width: clamp(120px, 18vw, 180px); }
-.preloader__logo { width: 100%; height: auto; clip-path: inset(0 100% 0 0); }
-
 /* ---------- Hero ---------- */
 .hero {
   position: relative;
