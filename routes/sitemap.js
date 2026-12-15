@@ -19,6 +19,7 @@ const urls = [
   { loc: '/tienda-digital', files: ['views/service.ejs', 'data/services.json', 'data/faq.json'], changefreq: 'monthly', priority: '0.9' },
   { loc: '/redes-sociales', files: ['views/service.ejs', 'data/services.json', 'data/faq.json'], changefreq: 'monthly', priority: '0.8' },
   { loc: '/pauta-publicitaria', files: ['views/service.ejs', 'data/services.json', 'data/faq.json'], changefreq: 'monthly', priority: '0.8' },
+  { loc: '/nosotros', files: ['views/nosotros.ejs', 'data/services.json'], changefreq: 'monthly', priority: '0.6' },
   { loc: '/recursos', files: ['views/recursos.ejs'], changefreq: 'monthly', priority: '0.6' },
   { loc: '/recursos/15-ganchos', files: ['views/recurso.ejs', 'data/recursos/15-ganchos.json'], changefreq: 'monthly', priority: '0.7' },
   { loc: '/privacidad', files: ['views/privacidad.ejs'], changefreq: 'yearly', priority: '0.3' },
@@ -38,9 +39,11 @@ router.get('/sitemap.xml', (req, res) => {
     .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`);
 });
 
+// Content-Signal (contentsignals.org) declara una preferencia de uso del contenido; no bloquea ni obliga a nadie.
+// Permisos de rastreo sin cambios. ai-train=no: cambiar a "yes" si FLAKS quiere permitir entrenamiento de modelos.
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(
-    `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${res.locals.siteUrl}/sitemap.xml\n`
+    `User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\nDisallow: /api/\n\nSitemap: ${res.locals.siteUrl}/sitemap.xml\n`
   );
 });
 
@@ -67,7 +70,7 @@ router.get('/llms.txt', (req, res) => {
     `## Contacto\n\n- [Formulario y datos de contacto](${base}/#contacto)\n- WhatsApp: ${site.whatsappDisplay}\n- Email: ${site.email}\n- Instagram: ${site.instagram}\n- Ubicación: ${site.city}, ${site.countryName}`,
     `## Guías\n\n${guides}`,
     freebies && `## Recursos gratuitos\n\n${freebies}`,
-    `## Más información\n\n- [Proyectos realizados](${base}/#proyectos)\n- [Cómo trabajamos](${base}/#proceso)\n- [Política de privacidad](${base}/privacidad)\n- [Mapa del sitio](${base}/sitemap.xml)`,
+    `## Más información\n\n- [Quiénes somos](${base}/nosotros)\n- [Proyectos realizados](${base}/#proyectos)\n- [Cómo trabajamos](${base}/#proceso)\n- [Política de privacidad](${base}/privacidad)\n- [Mapa del sitio](${base}/sitemap.xml)`,
   ].filter(Boolean).join('\n\n');
   res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(`${body}\n`);
 });

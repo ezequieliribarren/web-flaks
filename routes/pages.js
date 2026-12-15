@@ -7,6 +7,8 @@ const router = express.Router();
 
 router.get('/', (req, res) => {
   const { siteUrl, whatsapp } = res.locals;
+  // Anuncia el resumen para asistentes de IA. append (no set) para no pisar otros Link.
+  res.append('Link', `<${siteUrl}/llms.txt>; rel="describedby"; type="text/plain"`);
   res.render('home', {
     title: site.home.metaTitle,
     description: site.home.metaDescription,
@@ -71,6 +73,26 @@ for (const slug of Object.keys(services.pages)) {
     });
   });
 }
+
+router.get('/nosotros', (req, res) => {
+  const { siteUrl, whatsapp } = res.locals;
+  res.render('nosotros', {
+    title: 'Quiénes somos | FLAKS Agencia Digital en Buenos Aires',
+    description: 'FLAKS es una agencia digital de Buenos Aires: sitios web, tiendas online, redes sociales y pauta publicitaria con un solo equipo.',
+    h1: 'Quiénes somos: FLAKS, agencia digital de Buenos Aires',
+    pageKey: 'nosotros',
+    bodyClass: 'page-home page-about',
+    servicePages: services.pages,
+    projects,
+    styles: ['/css/home.css', '/css/nosotros.css'],
+    scripts: ['/vendor/gsap.min.js', '/vendor/ScrollTrigger.min.js', '/vendor/lenis.min.js', '/js/home.js'],
+    jsonLd: [
+      seo.organization(siteUrl, whatsapp),
+      seo.aboutPage(siteUrl),
+      seo.breadcrumb(siteUrl, { name: 'Quiénes somos', slug: 'nosotros' }),
+    ],
+  });
+});
 
 router.get('/privacidad', (req, res) => {
   res.render('privacidad', {
