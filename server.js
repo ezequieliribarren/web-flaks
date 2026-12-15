@@ -77,6 +77,20 @@ app.use(
   })
 );
 
+// El widget de FlaksBot también va versionado en el sitio propio, así un cambio llega enseguida
+// aunque el navegador o Cloudflare tengan guardada la versión anterior.
+let flaksbotSrcCache = null;
+function flaksbotSrc() {
+  if (flaksbotSrcCache && process.env.NODE_ENV === 'production') return flaksbotSrcCache;
+  try {
+    const buf = fs.readFileSync(path.join(__dirname, 'flaksbot', 'widget', 'widget.js'));
+    flaksbotSrcCache = '/flaksbot/widget.js?v=' + crypto.createHash('md5').update(buf).digest('hex').slice(0, 10);
+  } catch {
+    flaksbotSrcCache = '/flaksbot/widget.js';
+  }
+  return flaksbotSrcCache;
+}
+
 // Helper de assets versionados por hash de contenido (se calcula una vez por archivo).
 const assetCache = new Map();
 function asset(p) {
@@ -107,7 +121,7 @@ app.use((req, res, next) => {
     gtmId: GTM_ID,
     clarityId: process.env.CLARITY_ID || '',
     // FlaksBot reemplaza al WhatsApp flotante en todo el sitio, y solo si está configurado (clave pública + base de datos).
-    flaksbot: process.env.FLAKSBOT_SITE_KEY && require('./flaksbot/db/pool').configured() ? { key: process.env.FLAKSBOT_SITE_KEY } : null,
+    flaksbot: process.env.FLAKSBOT_SITE_KEY && require('./flaksbot/db/pool').configured() ? { key: process.env.FLAKSBOT_SITE_KEY, src: flaksbotSrc() } : null,
     // Visita que llega desde un anuncio (clic de Google Ads o utm_medium de pago): las landings muestran una versión sin salidas.
     paid: !!req.query.gclid || /^(cpc|ppc|paid|paidsearch|paid_search|sem)$/i.test(String(req.query.utm_medium || '')),
     isProd: process.env.NODE_ENV === 'production',
