@@ -20,7 +20,7 @@ router.get('/', (req, res) => {
     reviews,
     styles: ['/css/home.css'],
     scripts: ['/vendor/gsap.min.js', '/vendor/ScrollTrigger.min.js', '/vendor/lenis.min.js', '/js/home.js'],
-    jsonLd: [seo.organization(siteUrl, whatsapp)],
+    jsonLd: [seo.organization(siteUrl, whatsapp), seo.website(siteUrl)],
   });
 });
 

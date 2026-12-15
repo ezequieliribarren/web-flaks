@@ -44,36 +44,32 @@ router.get('/robots.txt', (req, res) => {
   );
 });
 
-// llms.txt: resumen del sitio en texto plano para asistentes de IA (convención llmstxt.org).
+// llms.txt: resumen del sitio en Markdown, servido como texto plano para asistentes de IA (convención llmstxt.org).
+// Se arma con los mismos datos que muestran las páginas (data/*.json), así no hay un segundo texto que mantener.
 router.get('/llms.txt', (req, res) => {
   const base = res.locals.siteUrl;
-  const svc = [
-    ['landing-page', 'Landing pages para campañas de Google Ads y Meta Ads'],
-    ['sitio-web', 'Sitios web a medida para empresas y pymes'],
-    ['tienda-digital', 'Tiendas online sobre plataformas como Tienda Nube, con Mercado Pago'],
-    ['redes-sociales', 'Gestión de redes sociales'],
-    ['pauta-publicitaria', 'Pauta publicitaria en Google Ads y Meta Ads'],
-  ].map(([slug, d]) => `- [${d}](${base}/${slug})`).join('\n');
+  const { site, services } = require('../lib/content');
+  const { recursos } = require('./recursos');
+  const pages = Object.values(services.pages);
+  const svc = pages.map((p) => `- [${p.name}](${base}/${p.slug}): ${p.metaDescription}`).join('\n');
+  const audience = pages
+    .map((p) => `- ${p.name}, para estos casos: ${(p.audience || []).map((a) => a.title).join('; ')}`)
+    .join('\n');
   const guides = posts.map((p) => `- [${p.title}](${base}/blog/${p.slug}): ${p.metaDescription}`).join('\n');
-  res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(
-    `# FLAKS Agencia Digital
-
-> Agencia digital de Buenos Aires, Argentina. Diseño de páginas web, landing pages, tiendas online, gestión de redes sociales y pauta publicitaria para pymes y empresas.
-
-## Servicios
-
-${svc}
-
-## Guías
-
-${guides}
-
-## Contacto
-
-- Sitio: ${base}/
-- Instagram: https://www.instagram.com/flaksweb/
-`
-  );
+  const freebies = recursos
+    .map((r) => `- [${r.metaTitle.replace(/ \| FLAKS$/, '')}](${base}/recursos/${r.slug}): ${r.metaDescription}`)
+    .join('\n');
+  const body = [
+    `# ${site.legalName}`,
+    `> ${site.description} Trabajamos con pymes y empresas de Argentina.`,
+    `## Servicios\n\n${svc}`,
+    `## Para quién es cada servicio\n\n${audience}`,
+    `## Contacto\n\n- [Formulario y datos de contacto](${base}/#contacto)\n- WhatsApp: ${site.whatsappDisplay}\n- Email: ${site.email}\n- Instagram: ${site.instagram}\n- Ubicación: ${site.city}, ${site.countryName}`,
+    `## Guías\n\n${guides}`,
+    freebies && `## Recursos gratuitos\n\n${freebies}`,
+    `## Más información\n\n- [Proyectos realizados](${base}/#proyectos)\n- [Cómo trabajamos](${base}/#proceso)\n- [Política de privacidad](${base}/privacidad)\n- [Mapa del sitio](${base}/sitemap.xml)`,
+  ].filter(Boolean).join('\n\n');
+  res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(`${body}\n`);
 });
 
 module.exports = router;
