@@ -124,6 +124,15 @@ router.get('/contacto', (req, res) => {
   });
 });
 
+router.get('/terminos', (req, res) => {
+  res.render('terminos', {
+    title: 'Términos y condiciones | FLAKS Agencia Digital',
+    description: 'Condiciones de uso de flaks.com.ar: para qué sirve el sitio, cómo se acuerdan servicios, precios y plazos, y cómo usar su contenido.',
+    pageKey: 'terminos',
+    bodyClass: 'page-legal',
+  });
+});
+
 router.get('/privacidad', (req, res) => {
   res.render('privacidad', {
     title: 'Política de privacidad | FLAKS Agencia Digital',
