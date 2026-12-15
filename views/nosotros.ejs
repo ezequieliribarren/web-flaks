@@ -1,0 +1,115 @@
+<%# Quiénes somos: misma estructura visual que la portada (hero, manifiesto, pasos, contacto). Solo datos que ya están publicados en el sitio. %>
+<!-- ===================== HERO ===================== -->
+<section class="hero hero--about" id="inicio" aria-labelledby="hero-title">
+  <div class="hero__rays" aria-hidden="true" data-rays>
+    <% for (let i = 0; i < 18; i++) { const y = (i * 37) % 100; const w = 80 + ((i * 53) % 220); const d = ((i * 7) % 10) / 10; const o = 0.12 + ((i * 13) % 50) / 100; %><span class="ray" style="--y:<%= y %>%;--w:<%= w %>px;--d:<%= d %>;--o:<%= o.toFixed(2) %>"></span><% } %>
+  </div>
+  <div class="glow hero__glow" aria-hidden="true"></div>
+  <div class="container hero__inner">
+    <p class="chip hero__chip" data-hero-fade>Quiénes somos</p>
+    <h1 class="hero__h1" id="hero-title"><%= h1 %></h1>
+    <p class="hero__title">
+      <span class="line"><span>Somos tu</span></span>
+      <span class="line"><span>equipo</span></span>
+      <span class="line"><span class="accent">digital<span class="hero__dot">.</span></span></span>
+    </p>
+    <div class="hero__bottom">
+      <p class="hero__sub">FLAKS es una agencia digital de Buenos Aires. Hacemos sitios web, tiendas online, contenido para redes y campañas de publicidad para que más gente encuentre tu negocio y te escriba.</p>
+      <div class="hero__ctas" data-hero-fade>
+        <a class="btn btn--primary" href="<%= wa() %>" target="_blank" rel="noopener" data-wa="nosotros-hero"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablemos<span class="sr-only"> Abre WhatsApp en una pestaña nueva</span></a>
+        <a class="btn btn--ghost" href="/#proyectos">Ver proyectos</a>
+      </div>
+    </div>
+    <dl class="hero__stats" data-hero-fade>
+      <div><dt>Proyectos online</dt><dd><%= projects.length %>+</dd></div>
+      <div><dt>Landing lista en</dt><dd>5 días</dd></div>
+      <div><dt>Desde</dt><dd>Buenos Aires</dd></div>
+    </dl>
+  </div>
+  <a class="scroll-cue" href="#manifiesto" aria-label="Bajar a la siguiente sección">
+    <span class="scroll-cue__line" aria-hidden="true"></span><span aria-hidden="true">Scroll</span>
+  </a>
+</section>
+
+<!-- ===================== MANIFIESTO ===================== -->
+<section class="manifesto" id="manifiesto" aria-labelledby="manifesto-title">
+  <div class="container">
+    <h2 class="eyebrow" id="manifesto-title">En qué creemos</h2>
+    <p class="manifesto__text" data-manifesto>
+      Una marca que se ve <em>profesional</em> vende más. Nuestro trabajo es que eso se note en <em>tus consultas.</em>
+    </p>
+    <span class="speed-rule manifesto__rule" aria-hidden="true"><span></span><span></span><span></span></span>
+  </div>
+</section>
+
+<!-- ===================== QUÉ NOS DEFINE ===================== -->
+<section class="process section" id="como-somos" aria-labelledby="values-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Cómo somos</p>
+      <h2 id="values-title">Un solo equipo, <span class="accent">de punta a punta.</span></h2>
+    </div>
+    <ol class="steps" role="list" data-steps>
+      <li class="steps__line" aria-hidden="true"><span data-steps-line></span></li>
+      <li class="step" data-step>
+        <span class="step__num">.01</span>
+        <h3>Todo en un lugar</h3>
+        <p class="muted">Sitio, redes y pauta con el mismo equipo. Tu web, tu contenido y tus anuncios hablan el mismo idioma.</p>
+      </li>
+      <li class="step" data-step>
+        <span class="step__num">.02</span>
+        <h3>Hecho a medida</h3>
+        <p class="muted">Diseñamos para tu marca y tu cliente. Sitios rápidos, livianos y pensados para Google y para pauta.</p>
+      </li>
+      <li class="step" data-step>
+        <span class="step__num">.03</span>
+        <h3>Claros y cerca</h3>
+        <p class="muted">Hablamos sin vueltas y por WhatsApp. Medimos las consultas que llegan y te respondemos en el día hábil.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== QUÉ HACEMOS ===================== -->
+<section class="about-services section" id="servicios" aria-labelledby="about-services-title">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Qué hacemos</p>
+      <h2 id="about-services-title">Lo que podemos <span class="accent">hacer por vos.</span></h2>
+    </div>
+    <ul class="about-services__list" role="list">
+      <% Object.values(servicePages).forEach(function (p, i) { %><li>
+        <a class="about-services__item" href="/<%= p.slug %>">
+          <span class="step__num" aria-hidden="true">.0<%= i + 1 %></span>
+          <strong><%= p.name %></strong>
+          <span class="muted"><%= p.metaDescription.split('. ')[0].replace(/\.$/, '') %>.</span>
+          <%- include('partials/icon', { name: 'arrow' }) %>
+        </a>
+      </li><% }) %>
+    </ul>
+    <p class="about-services__more muted">Mirá algunos de los <a href="/#proyectos">proyectos que ya están online</a> o leé nuestras <a href="/blog">guías</a>.</p>
+  </div>
+</section>
+
+<!-- ===================== CTA + CONTACTO ===================== -->
+<section class="contact section" id="contacto" aria-labelledby="contact-title">
+  <div class="glow contact__glow" aria-hidden="true"></div>
+  <div class="container contact__grid">
+    <div class="contact__head">
+      <p class="eyebrow">Contacto</p>
+      <h2 class="contact__title" id="contact-title">¿Empezamos?</h2>
+    </div>
+    <div class="contact__intro">
+      <p class="lead">Contanos qué necesitás y te respondemos en el día hábil con una propuesta clara, sin compromiso.</p>
+      <a class="btn btn--primary contact__wa" href="<%= wa() %>" target="_blank" rel="noopener" data-wa="nosotros-contact"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablar por WhatsApp</a>
+      <ul class="contact__list" role="list">
+        <li><%- include('partials/icon', { name: 'mail' }) %><a href="mailto:<%= site.email %>"><%= site.email %></a></li>
+        <li><%- include('partials/icon', { name: 'instagram' }) %><a href="<%= site.instagram %>" target="_blank" rel="noopener"><%= site.instagramHandle %></a></li>
+        <li><%- include('partials/icon', { name: 'pin' }) %><span>Buenos Aires, Argentina</span></li>
+      </ul>
+    </div>
+    <div class="contact__form card">
+      <%- include('partials/contact-form', { variant: 'home' }) %>
+    </div>
+  </div>
+</section>
