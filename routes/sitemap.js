@@ -23,6 +23,7 @@ const urls = [
   { loc: '/contacto', files: ['views/contacto.ejs'], changefreq: 'yearly', priority: '0.5' },
   { loc: '/recursos', files: ['views/recursos.ejs'], changefreq: 'monthly', priority: '0.6' },
   { loc: '/recursos/15-ganchos', files: ['views/recurso.ejs', 'data/recursos/15-ganchos.json'], changefreq: 'monthly', priority: '0.7' },
+  { loc: '/terminos', files: ['views/terminos.ejs'], changefreq: 'yearly', priority: '0.3' },
   { loc: '/privacidad', files: ['views/privacidad.ejs'], changefreq: 'yearly', priority: '0.3' },
 ];
 
@@ -71,7 +72,7 @@ router.get('/llms.txt', (req, res) => {
     `## Contacto\n\n- [Formulario y datos de contacto](${base}/contacto)\n- WhatsApp: ${site.whatsappDisplay}\n- Email: ${site.email}\n- Instagram: ${site.instagram}\n- Ubicación: ${site.city}, ${site.countryName}`,
     `## Guías\n\n${guides}`,
     freebies && `## Recursos gratuitos\n\n${freebies}`,
-    `## Más información\n\n- [Quiénes somos](${base}/nosotros)\n- [Proyectos realizados](${base}/#proyectos)\n- [Cómo trabajamos](${base}/#proceso)\n- [Política de privacidad](${base}/privacidad)\n- [Mapa del sitio](${base}/sitemap.xml)`,
+    `## Más información\n\n- [Quiénes somos](${base}/nosotros)\n- [Proyectos realizados](${base}/#proyectos)\n- [Cómo trabajamos](${base}/#proceso)\n- [Política de privacidad](${base}/privacidad)\n- [Términos y condiciones](${base}/terminos)\n- [Mapa del sitio](${base}/sitemap.xml)`,
   ].filter(Boolean).join('\n\n');
   res.type('text/plain; charset=utf-8').set('Cache-Control', 'public, max-age=3600').send(`${body}\n`);
 });
