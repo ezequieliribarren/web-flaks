@@ -142,6 +142,10 @@
 .manifesto__text em { font-style: normal; color: var(--accent); }
 .js .manifesto__text .w { opacity: 0.45; transition: none; }
 .manifesto__rule { margin-top: 1rem; }
+/* En celular la frase ocupaba una pantalla entera con aire arriba y abajo: parecía que la página terminaba. */
+@media (max-width: 899px) {
+  .manifesto { min-height: 0; padding-block: clamp(4rem, 14vw, 6rem); }
+}
 
 /* ---------- Servicios ---------- */
 .services { position: relative; background: var(--bg); }

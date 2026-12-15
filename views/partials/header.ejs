@@ -1,19 +1,24 @@
 <%
   const onHome = pageKey === 'home';
   const h = (id) => (onHome ? `#${id}` : `/#${id}`);
+  // id = ancla de la portada; href = página propia (Nosotros y Blog).
   const navItems = [
     { id: 'servicios', label: 'Servicios' },
     { id: 'proyectos', label: 'Proyectos' },
     { id: 'proceso', label: 'Proceso' },
+    { href: '/nosotros', key: 'nosotros', label: 'Nosotros' },
+    { href: '/blog', key: 'blog', label: 'Blog' },
     { id: 'contacto', label: 'Contacto' },
   ];
+  const link = (it) => (it.href ? it.href : h(it.id));
+  const current = (it) => (it.key && (pageKey === it.key || (it.key === 'blog' && /^blog/.test(pageKey || ''))) ? ' aria-current="page"' : '');
 %>
 <header class="site-header" data-header>
   <div class="container">
     <a class="brand" href="/" aria-label="FLAKS, ir al inicio"><%- include('logo', { variant: 'header' }) %></a>
     <nav class="nav" aria-label="Principal">
       <ul>
-        <% navItems.forEach(function (it) { %><li><a href="<%= h(it.id) %>" data-nav="<%= it.id %>"><%= it.label %></a></li>
+        <% navItems.forEach(function (it) { %><li><a href="<%= link(it) %>"<% if (it.id) { %> data-nav="<%= it.id %>"<% } %><%- current(it) %>><%= it.label %></a></li>
         <% }) %>
       </ul>
     </nav>
@@ -26,7 +31,7 @@
 <div class="mobile-menu" id="mobile-menu" hidden data-mobile-menu>
   <nav aria-label="Menú móvil">
     <ul>
-      <% navItems.forEach(function (it, i) { %><li><a href="<%= h(it.id) %>"><small>0<%= i + 1 %></small><%= it.label %></a></li>
+      <% navItems.forEach(function (it, i) { %><li><a href="<%= link(it) %>"<%- current(it) %>><small>0<%= i + 1 %></small><%= it.label %></a></li>
       <% }) %>
     </ul>
   </nav>

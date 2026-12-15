@@ -118,8 +118,10 @@
     var KEY = 'flaks_promo_' + location.pathname;
     var done = false;
     try { done = sessionStorage.getItem(KEY) === '1'; } catch (e) { done = false; }
+    var botHide = function (on) { window.dispatchEvent(new CustomEvent(on ? 'flaksbot:hide' : 'flaksbot:show', { detail: { reason: 'promo' } })); };
     var close = function () {
       promo.hidden = true;
+      botHide(false);
       try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* sin storage */ }
     };
     if (!done) {
@@ -128,6 +130,8 @@
         io.disconnect();
         setTimeout(function () {
           promo.hidden = false;
+          // En celular, el botón del asistente se corre mientras está el cartel (el cartel ya abre el asistente).
+          if (window.matchMedia('(max-width: 899px)').matches) botHide(true);
           if (!reduced) promo.classList.add('is-in');
           dl({ event: 'promo_view', promo: promoId, page_path: location.pathname });
         }, 1200);
