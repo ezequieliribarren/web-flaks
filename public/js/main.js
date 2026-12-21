@@ -107,6 +107,8 @@
   d.addEventListener('click', function (e) {
     var wa = e.target.closest('[data-wa]');
     if (wa) dl({ event: 'whatsapp_click', click_location: wa.getAttribute('data-wa'), page_path: location.pathname });
+    var pf = e.target.closest('[data-portfolio]');
+    if (pf) dl({ event: 'portfolio_click', project: pf.getAttribute('data-portfolio'), portfolio_action: pf.getAttribute('data-portfolio-action') || 'ver_sitio', page_path: location.pathname });
     var booking = e.target.closest('[data-booking]');
     if (booking) dl({ event: 'booking_click', page_path: location.pathname });
     var pre = e.target.closest('[data-preselect]');

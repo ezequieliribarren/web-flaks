@@ -1,12 +1,14 @@
 <%
   // Lista de proyectos estilo "portada de muestrario".
   // Params: list (proyectos), visible (cuántos se muestran antes de "Ver más"; 0 = todos),
-  //         featured (cuántos de los primeros son destacados del carril: solo se ven en móvil, donde no hay carril).
+  //         featured (cuántos de los primeros son destacados del carril: solo se ven en móvil, donde no hay carril),
+  //         cta ('bot' abre FlaksBot, 'wa' va a WhatsApp; vacío = sin botón "Quiero una así"), waText (texto de WhatsApp para 'wa').
   // El número de cada fila sale de un contador CSS, así no saltea cuando hay filas ocultas.
   const pad = (n) => String(n).padStart(2, '0');
   const shortCat = (c) => c.split('·')[0].trim();
   const visible = locals.visible || 0;
   const fc = locals.featured || 0;
+  const cta = locals.cta || '';
   const small = (p) => {
     const s = p.images.hero.replace(/\.webp$/, '-800.webp');
     return exists(s) ? s : (exists(p.images.hero) ? p.images.hero : '/img/projects/placeholder.svg');
@@ -17,8 +19,9 @@
     if (i < fc) cls.push('plist__item--featured');
     if (visible && i >= fc + visible) cls.push('plist__item--more');     // desktop (sin destacados)
     if (visible && i >= visible) cls.push('plist__item--more-m');        // móvil (con destacados)
+    if (cta) cls.push('plist__item--cta');
   %><li class="<%= cls.join(' ') %>">
-    <a class="plist__row" href="<%= p.url %>" target="_blank" rel="noopener" data-preview="<%= asset(small(p)) %>">
+    <a class="plist__row" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>" data-preview="<%= asset(small(p)) %>">
       <span class="plist__num" aria-hidden="true"></span>
       <img class="plist__thumb" src="<%= asset(small(p)) %>" alt="" width="800" height="500" loading="lazy" decoding="async">
       <span class="plist__name"><%= p.title %></span>
@@ -27,5 +30,6 @@
       <%- include('icon', { name: 'arrow-up-right' }) %>
       <span class="sr-only">(<%= p.category %>, abre en una pestaña nueva)</span>
     </a>
+    <% if (cta === 'bot') { %><a class="btn btn--ghost plist__cta" href="#contacto" data-flaksbot-budget data-portfolio="<%= p.slug %>" data-portfolio-action="quiero_una_asi">Quiero una así<span class="sr-only"> (como <%= p.title %>)</span></a><% } else if (cta === 'wa') { %><a class="btn btn--ghost plist__cta" href="<%= wa(locals.waText) %>" target="_blank" rel="noopener" data-wa="portfolio-<%= p.slug %>" data-portfolio="<%= p.slug %>" data-portfolio-action="quiero_una_asi">Quiero una así<span class="sr-only"> (como <%= p.title %>, abre WhatsApp en una pestaña nueva)</span></a><% } %>
   </li><% }) %>
 </ol>

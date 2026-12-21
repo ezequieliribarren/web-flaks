@@ -619,6 +619,15 @@ body.menu-open { overflow: hidden; }
 .plist__cat { grid-column: 2; grid-row: 2; font-size: var(--fs-xs); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 .plist__row svg { grid-column: 3; grid-row: 1 / span 2; width: 1.4em; height: 1.4em; color: var(--accent); transition: transform 0.35s var(--ease); }
 .plist__row:hover { color: var(--accent); padding-left: 1rem; }
+/* Con botón "Quiero una así": la fila y el botón comparten la línea (en móvil el botón baja). */
+.plist__item--cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; border-bottom: 1px solid var(--line); }
+.plist__item--cta .plist__row { flex: 1 1 0; min-width: 0; border-bottom: 0; }
+.plist__cta { flex: none; min-height: 44px; white-space: nowrap; }
+@media (max-width: 899px) {
+  .plist__item--cta { padding-bottom: 0.75rem; }
+  .plist__item--cta .plist__row { flex-basis: 100%; }
+  .plist__item--cta .plist__cta { margin-left: calc(4.25rem + 88px); min-height: 40px; padding-block: 0.4rem; }
+}
 .plist__row:hover svg { transform: translate(3px, -3px); }
 @media (min-width: 900px) {
   .plist__row { grid-template-columns: 3.5rem auto 1fr auto 2rem; }
