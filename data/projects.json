@@ -118,27 +118,27 @@
     }
   },
   {
-    "slug": "innova-salud",
+    "slug": "facundo-arlettaz",
     "num": 6,
-    "title": "Innova Salud",
+    "title": "Facundo Arlettaz",
     "chapter": "landings",
-    "category": "Salud · Medicina prepaga",
-    "url": "https://innovasalud.com.ar/",
-    "tagline": "Todo el sitio construido alrededor de un objetivo: que la persona cotice su plan sin dar vueltas.",
+    "category": "Salud · Fonoaudiología",
+    "url": "https://fonofacuarlettaz.com.ar/",
+    "tagline": "Un consultorio de fonoaudiología donde cada estudio se explica antes de pedir el turno.",
     "bullets": [
-      "Formulario de cotización dentro del hero",
-      "Comparativa de prepagas con WhatsApp en cada plan",
-      "Preparada para recibir pauta"
+      "Un bloque por estudio: otoemisiones, audiometrías y terapia del lenguaje",
+      "Turnos por WhatsApp desde cada servicio",
+      "Reseñas de Google, preguntas frecuentes y mapa del consultorio"
     ],
-    "alt": "Landing page de Innova Salud con formulario para cotizar medicina prepaga",
+    "alt": "Landing page del fonoaudiólogo Facundo Arlettaz con estudios auditivos y turnos por WhatsApp en San Vicente, Misiones",
     "featured": true,
     "enabled": true,
     "pages": [
       "landing-page"
     ],
     "images": {
-      "hero": "/img/projects/innova-salud-hero.webp",
-      "alt": "/img/projects/innova-salud-alt.webp"
+      "hero": "/img/projects/facundo-arlettaz-hero.webp",
+      "alt": "/img/projects/facundo-arlettaz-alt.webp"
     }
   },
   {
