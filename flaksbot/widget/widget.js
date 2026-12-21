@@ -219,12 +219,24 @@
     $(id).textContent = msg || '';
     if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
   }
+  // Mensajes concretos para el teléfono: en las grabaciones la gente no entendía qué le faltaba.
+  function telError(digits) {
+    if (!digits) return 'Escribí tu número de WhatsApp.';
+    if (digits.length < 8) return 'Te faltan números: agregá el código de área. Ej: 11 5555 5555.';
+    if (digits.length > 15) return 'Sobran números. Escribilo sin el 0 ni el 15. Ej: 11 5555 5555.';
+    return '';
+  }
+  // El error del teléfono se borra apenas el número queda bien, sin esperar a reenviar.
+  $('#fb-tel').addEventListener('input', function () {
+    var t = $('#fb-tel');
+    if (t.getAttribute('aria-invalid') === 'true' && !telError(t.value.replace(/\D/g, ''))) setErr('#e-tel', t, '');
+  });
   function validate() {
     var n = $('#fb-name'), b = $('#fb-biz'), t = $('#fb-tel');
     var name = n.value.replace(/\s+/g, ' ').trim(), biz = b.value.replace(/\s+/g, ' ').trim(), digits = t.value.replace(/\D/g, '');
     setErr('#e-name', n, name.length < 2 ? 'Escribí tu nombre.' : '');
     setErr('#e-biz', b, '');
-    setErr('#e-tel', t, digits.length < 8 || digits.length > 15 ? 'Revisá el número: solo números, con código de área.' : '');
+    setErr('#e-tel', t, telError(digits));
     var first = [n, b, t].filter(function (i) { return i.getAttribute('aria-invalid') === 'true'; })[0];
     if (first) { first.focus(); return null; }
     return { name: name, business: biz, phone: digits };
