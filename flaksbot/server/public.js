@@ -166,7 +166,7 @@ router.post(
     const industry = str(req.body?.business, 120);
     const phone = String(req.body?.phone ?? '').replace(/\D/g, '');
     if (name.length < 2) return fail(res, 400, 'Escribí tu nombre.');
-    if (phone.length < 8 || phone.length > 15) return fail(res, 400, 'Revisá el número de WhatsApp (solo números, con código de área).');
+    if (phone.length < 8 || phone.length > 15) return fail(res, 400, phone.length < 8 ? 'Te faltan números en el WhatsApp: agregá el código de área.' : 'Sobran números en el WhatsApp: escribilo sin el 0 ni el 15.');
 
     const utm = {};
     for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid']) if (req.body?.utm?.[k]) utm[k] = str(req.body.utm[k], k === 'gclid' ? 200 : 100);
