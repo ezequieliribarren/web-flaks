@@ -114,7 +114,7 @@
     '<style>' + CSS + '</style><div class="fb">' +
     '<section class="panel" role="dialog" aria-label="Escribinos por WhatsApp" hidden>' +
     '<div class="head"><span class="av">' + BOT + '</span><div class="who"><b>FlaksBot</b><span><i class="dot"></i><em class="resp" style="font-style:normal"></em></span></div><button type="button" class="close" aria-label="Cerrar">×</button></div>' +
-    '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble"><span class="b1">Antes de pasar a WhatsApp, contanos 3 datos.</span><small class="b2">Así te atendemos más rápido.</small></div></div>' +
+    '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble"><span class="b1">Dejanos tu nombre y WhatsApp.</span><small class="b2">Así te atendemos más rápido.</small></div></div>' +
     '<form class="form" novalidate autocomplete="on">' +
     '<label for="fb-name">¿Cómo te llamás?</label><input class="f" id="fb-name" name="name" maxlength="80" autocomplete="given-name" placeholder="Tu nombre" required><div class="err" id="e-name" aria-live="polite"></div>' +
     '<label for="fb-biz">¿A qué te dedicás? <span class="opt">(opcional)</span></label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable"><div class="err" id="e-biz" aria-live="polite"></div>' +
@@ -145,7 +145,7 @@
   // Textos según el origen: con el cartel de descuento, el asistente pide los datos para acceder al descuento.
   function applyMode() {
     var promo = !!PROMO, off = promoOff();
-    root.querySelector('.b1').textContent = promo ? 'Completá estos 3 datos y accedé a tu ' + off + '.' : 'Antes de pasar a WhatsApp, contanos 3 datos.';
+    root.querySelector('.b1').textContent = promo ? 'Dejanos tu nombre y WhatsApp para pedir tu ' + off + '.' : 'Dejanos tu nombre y WhatsApp.';
     root.querySelector('.b2').textContent = promo ? 'Te lo aplicamos por WhatsApp.' : 'Así te atendemos más rápido.';
     root.querySelector('.gotxt').textContent = promo ? 'Quiero mi ' + off + ' por WhatsApp' : 'Ir a WhatsApp';
   }
