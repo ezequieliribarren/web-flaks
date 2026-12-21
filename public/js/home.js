@@ -1,4 +1,4 @@
-/* FLAKS — Home: preloader, Lenis + GSAP/ScrollTrigger, paneles, carril de proyectos y lista agrupada. */
+/* FLAKS — Home: Lenis + GSAP/ScrollTrigger, paneles, carril de proyectos y lista agrupada. */
 (function () {
   'use strict';
 
@@ -70,27 +70,10 @@
   });
 
   /* =========================================================
-     Hero: preloader + revelado
+     Hero: revelado (sin preloader: el contenido se ve apenas carga la página)
      ========================================================= */
-  var pre = $('[data-preloader]');
-  var seen = false;
-  try { seen = sessionStorage.getItem('flaks_pre') === '1'; } catch (e) { seen = true; }
   function revealHero() { root.classList.add('hero-ready'); }
-
-  if (pre && hasGsap && !reduced && !seen && !location.hash) {
-    try { sessionStorage.setItem('flaks_pre', '1'); } catch (e) { /* sin storage */ }
-    pre.classList.add('is-active');
-    var g = window.gsap;
-    g.timeline({ defaults: { ease: 'power3.out' } })
-      .fromTo($('.preloader__logo', pre), { clipPath: 'inset(0 100% 0 0)', x: -30 }, { clipPath: 'inset(0 0% 0 0)', x: 0, duration: 0.6, ease: 'power3.out' })
-      .to($('.preloader__mark', pre), { x: 60, autoAlpha: 0, duration: 0.3, ease: 'power2.in' }, 0.75)
-      .to(pre, { yPercent: -100, duration: 0.45, ease: 'power3.inOut' }, 0.8)
-      .add(revealHero, 0.85)
-      .add(function () { pre.remove(); });
-  } else {
-    if (pre) pre.remove();
-    revealHero();
-  }
+  revealHero();
 
   if (!hasGsap) {
     if (location.hash) handleHash(location.hash, true);
@@ -242,9 +225,9 @@
           opacity: 1,
           stagger: 0.1,
           ease: 'none',
-          scrollTrigger: c.desktop
-            ? { trigger: '.manifesto', start: 'top top', end: '+=130%', pin: true, scrub: 0.6, anticipatePin: 1 }
-            : { trigger: manifesto, start: 'top 80%', end: 'bottom 45%', scrub: 0.6 },
+          // Sin fijar la sección (antes, en escritorio, quedaba fija 1,3 pantallas y frenaba el scroll):
+          // las palabras se iluminan mientras la frase cruza la pantalla, igual que en celular.
+          scrollTrigger: { trigger: manifesto, start: 'top 80%', end: 'bottom 45%', scrub: 0.6 },
         });
       }
 

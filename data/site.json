@@ -1,6 +1,7 @@
 {
   "name": "FLAKS",
   "legalName": "FLAKS Agencia Digital",
+  "description": "Agencia digital de Buenos Aires. Sitios web, redes sociales y pauta publicitaria para que tu negocio crezca.",
   "email": "info@flaks.com.ar",
   "whatsappDisplay": "+54 9 11 5745-5803",
   "instagram": "https://www.instagram.com/flaksweb/",
@@ -27,5 +28,24 @@
     "preview": "/img/video/vsl-preview.mp4",
     "vertical": false
   },
-  "showReviews": false
+  "showReviews": false,
+  "about": {
+    "intro": "FLAKS es una agencia digital de Buenos Aires. Hacemos sitios web, tiendas online, contenido para redes y campañas de publicidad para que más gente encuentre tu negocio y te escriba.",
+    "manifesto": "Una marca que se ve *profesional* vende más. Nuestro trabajo es que eso se note en *tus consultas.*",
+    "values": [
+      {
+        "title": "Todo en un lugar",
+        "text": "Sitio, redes y pauta con el mismo equipo. Tu web, tu contenido y tus anuncios hablan el mismo idioma."
+      },
+      {
+        "title": "Hecho a medida",
+        "text": "Diseñamos para tu marca y tu cliente. Sitios rápidos, livianos y pensados para Google y para pauta."
+      },
+      {
+        "title": "Claros y cerca",
+        "text": "Hablamos sin vueltas y por WhatsApp. Medimos las consultas que llegan y te respondemos en el día hábil."
+      }
+    ]
+  },
+  "contactIntro": "Contanos qué necesitás y te respondemos en el día hábil con una propuesta clara, sin compromiso."
 }

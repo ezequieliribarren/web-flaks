@@ -4,12 +4,6 @@
   const railTotal = pad(railProjects.length);
   const GROUP_VISIBLE = 3;
 %>
-<div class="preloader" aria-hidden="true" data-preloader>
-  <div class="preloader__mark">
-    <% if (exists('/img/brand/logo-icon.png')) { %><img class="preloader__logo" src="<%= asset('/img/brand/logo-icon.png') %>" alt="" width="200" height="128"><% } else { %><svg class="preloader__logo" viewBox="0 0 48 48"><g fill="#00FF7F" transform="translate(9 0) skewX(-14)"><rect x="4" y="12.5" width="11" height="3.2" rx="1.6"/><rect x="7" y="21.8" width="8" height="3.2" rx="1.6"/><rect x="10" y="31" width="5" height="3.2" rx="1.6"/><path d="M18 10h20v6.5H25v5.5h11v6.2H25V38h-7z"/></g></svg><% } %>
-  </div>
-</div>
-
 <!-- ===================== HERO ===================== -->
 <section class="hero" id="inicio" aria-labelledby="hero-title">
   <div class="hero__rays" aria-hidden="true" data-rays>

@@ -1,8 +1,10 @@
 /*! FlaksBot widget — https://flaks.com.ar
  * Instalación: <script src="https://flaks.com.ar/flaksbot/widget.js" data-key="CLAVE_PUBLICA" async></script>
  * Atributos opcionales: data-whatsapp (número, solo dígitos), data-wa-text (mensaje base para WhatsApp),
- *   data-offset-bottom (px), data-offset-bottom-mobile (px).
- * Hace una sola cosa: pide nombre, rubro y número, guarda el prospecto y abre WhatsApp.
+ *   data-offset-bottom (px), data-offset-bottom-mobile (px), data-mobile-max (px, ancho hasta el que rige el offset móvil; 480 por defecto).
+ * La página puede esconder el botón: marcando elementos con data-flaksbot-hide (se esconde mientras están en pantalla,
+ *   por ejemplo un formulario de contacto) o con los eventos window 'flaksbot:hide' / 'flaksbot:show' (detail.reason).
+ * Hace una sola cosa: pide nombre, número y (opcional) rubro, guarda el prospecto y abre WhatsApp.
  * Vive en un Shadow DOM: no hereda ni pisa los estilos de la página. No guarda datos personales en el navegador. */
 (function () {
   'use strict';
@@ -15,6 +17,7 @@
   var API = (script.getAttribute('data-api') || new URL(script.src, location.href).origin) + '/flaksbot/api/public';
   var OFFSET = parseInt(script.getAttribute('data-offset-bottom'), 10) || 24;
   var OFFSET_M = parseInt(script.getAttribute('data-offset-bottom-mobile'), 10) || OFFSET;
+  var MOBILE_MAX = parseInt(script.getAttribute('data-mobile-max'), 10) || 480;
   var BASE_TEXT = script.getAttribute('data-wa-text') || 'Hola! Quiero consultar.';
   var WA_NUMBER = String(script.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
 
@@ -57,7 +60,9 @@
     '.fb button,.fb input{font:inherit}',
     '.fb button{cursor:pointer}',
     '.fb :focus-visible{outline:3px solid #00ff7f;outline-offset:2px}',
-    '.launcher{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:' + OFFSET + 'px;z-index:2147483000;width:60px;height:60px;border-radius:50%;border:0;background:#00ff7f;color:#0e0a1f;display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,255,127,.55),0 4px 12px rgba(0,0,0,.35);transition:transform .35s ease}',
+    '.launcher{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:' + OFFSET + 'px;z-index:2147483000;width:60px;height:60px;border-radius:50%;border:0;background:#00ff7f;color:#0e0a1f;display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,255,127,.55),0 4px 12px rgba(0,0,0,.35);transition:transform .35s ease,opacity .25s ease}',
+    '.fb.away .launcher{opacity:0;transform:translateY(16px) scale(.85);pointer-events:none}',
+    '.fb.away .tip{display:none}',
     '.launcher:hover{transform:scale(1.08) rotate(-6deg)}',
     '.launcher svg{width:30px;height:30px}',
     '.tip{position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 72px);bottom:' + (OFFSET + 14) + 'px;z-index:2147483000;white-space:nowrap;padding:.5em .9em;border-radius:10px;background:#f4f2fa;color:#0e0a1f;font-weight:600;font-size:14px;opacity:0;transform:translateX(8px);pointer-events:none;transition:opacity .25s,transform .25s}',
@@ -81,7 +86,8 @@
     '.bubble .b1{display:block}',
     '.bubble small{display:block;margin-top:4px;font-weight:500;font-size:13px;color:#d6d1e6}',
     'label{display:block;margin:12px 0 5px;font-size:14px;font-weight:700;color:#fff}',
-    'input.f{width:100%;min-height:46px;border-radius:12px;border:1.5px solid #4a4266;background:#1d1830;color:#fff;padding:0 14px}',
+    'label .opt{font-weight:500;color:#a9a3bf}',
+    'input.f{font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #4a4266;background:#1d1830;color:#fff;padding:0 14px}',
     'input.f::placeholder{color:#a9a3bf}',
     'input.f[aria-invalid=true]{border-color:#ff8fa3}',
     '.err{min-height:0;margin:4px 2px 0;font-size:12.5px;color:#ff8fa3}',
@@ -93,7 +99,7 @@
     '.note a{color:#d6d1e6}',
     '.done{padding:4px 0 8px}',
     '@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}',
-    '@media (max-width:480px){.launcher{bottom:' + OFFSET_M + 'px}.tip{display:none}.panel{right:8px;left:8px;width:auto;bottom:' + (OFFSET_M + 72) + 'px;max-height:calc(100dvh - ' + (OFFSET_M + 84) + 'px)}}',
+    '@media (max-width:' + MOBILE_MAX + 'px){.launcher{bottom:' + OFFSET_M + 'px}.tip{display:none}.panel{right:8px;left:8px;width:auto;bottom:' + (OFFSET_M + 72) + 'px;max-height:calc(100dvh - ' + (OFFSET_M + 84) + 'px)}}',
     '@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}'
   ].join('');
 
@@ -111,7 +117,7 @@
     '<div class="body"><div class="say"><span class="av">' + BOT + '</span><div class="bubble"><span class="b1">Antes de pasar a WhatsApp, contanos 3 datos.</span><small class="b2">Así te atendemos más rápido.</small></div></div>' +
     '<form class="form" novalidate autocomplete="on">' +
     '<label for="fb-name">¿Cómo te llamás?</label><input class="f" id="fb-name" name="name" maxlength="80" autocomplete="given-name" placeholder="Tu nombre" required><div class="err" id="e-name" aria-live="polite"></div>' +
-    '<label for="fb-biz">¿A qué te dedicás?</label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable" required><div class="err" id="e-biz" aria-live="polite"></div>' +
+    '<label for="fb-biz">¿A qué te dedicás? <span class="opt">(opcional)</span></label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable"><div class="err" id="e-biz" aria-live="polite"></div>' +
     '<label for="fb-tel">¿Cuál es tu número de WhatsApp?</label><input class="f" id="fb-tel" name="phone" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel" placeholder="Ej: 11 5555 5555" required><div class="err" id="e-tel" aria-live="polite"></div>' +
     '<div class="trap" aria-hidden="true"><label for="fb-web">No completar</label><input id="fb-web" name="website" tabindex="-1" autocomplete="off"></div>' +
     '<p class="err" role="status" data-save-status></p><button type="submit" class="go">' + ICON_WA + '<span class="gotxt">Ir a WhatsApp</span></button></form>' +
@@ -163,7 +169,7 @@
   function open() {
     applyMode();
     refreshHours();
-    panel.hidden = false; launcher.setAttribute('aria-expanded', 'true');
+    panel.hidden = false; launcher.setAttribute('aria-expanded', 'true'); syncAway();
     track('flaksbot_open');
     beacon('open');
     if (!WA_NUMBER) loadConfig();
@@ -172,10 +178,35 @@
   function close() {
     // Al cerrar tras enviar, el formulario vuelve a empezar de cero (no se guardan datos en el navegador).
     if (!done.hidden) { form.reset(); form.hidden = false; intro.hidden = false; done.hidden = true; done.textContent = ''; }
-    panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus();
+    panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); syncAway(); if (!fbRoot.classList.contains('away')) launcher.focus();
   }
   launcher.addEventListener('click', function () { if (panel.hidden) { if (!saving) PROMO = null; open(); } else close(); });
   $('.close').addEventListener('click', close);
+
+  // Esconder el botón cuando la página lo pide (formulario a la vista, menú abierto, cartel de descuento).
+  // Si el panel está abierto no se esconde nada.
+  var fbRoot = $('.fb'), awayReasons = {}, hideSeen = [];
+  function syncAway() {
+    var away = panel.hidden && (hideSeen.length > 0 || Object.keys(awayReasons).length > 0);
+    fbRoot.classList.toggle('away', away);
+    if (away) { launcher.setAttribute('tabindex', '-1'); launcher.setAttribute('aria-hidden', 'true'); }
+    else { launcher.removeAttribute('tabindex'); launcher.removeAttribute('aria-hidden'); }
+  }
+  window.addEventListener('flaksbot:hide', function (e) { awayReasons[(e && e.detail && e.detail.reason) || 'page'] = true; syncAway(); });
+  window.addEventListener('flaksbot:show', function (e) { delete awayReasons[(e && e.detail && e.detail.reason) || 'page']; syncAway(); });
+  function watchHide() {
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var i = hideSeen.indexOf(en.target);
+        if (en.isIntersecting && i < 0) hideSeen.push(en.target);
+        if (!en.isIntersecting && i >= 0) hideSeen.splice(i, 1);
+      });
+      syncAway();
+    }, { threshold: 0.15 });
+    document.querySelectorAll('[data-flaksbot-hide]').forEach(function (n) { io.observe(n); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHide); else watchHide();
   root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); close(); } });
 
   // Instalaciones en sitios de clientes: el número de WhatsApp se pide al servidor si no vino en el atributo.
@@ -192,7 +223,7 @@
     var n = $('#fb-name'), b = $('#fb-biz'), t = $('#fb-tel');
     var name = n.value.replace(/\s+/g, ' ').trim(), biz = b.value.replace(/\s+/g, ' ').trim(), digits = t.value.replace(/\D/g, '');
     setErr('#e-name', n, name.length < 2 ? 'Escribí tu nombre.' : '');
-    setErr('#e-biz', b, biz.length < 2 ? 'Contanos a qué te dedicás.' : '');
+    setErr('#e-biz', b, '');
     setErr('#e-tel', t, digits.length < 8 || digits.length > 15 ? 'Revisá el número: solo números, con código de área.' : '');
     var first = [n, b, t].filter(function (i) { return i.getAttribute('aria-invalid') === 'true'; })[0];
     if (first) { first.focus(); return null; }
@@ -202,7 +233,7 @@
   form.addEventListener('input', function () { if (!sent.start[source()]) { track('flaksbot_start'); beacon('start'); } });
 
   function waUrl(d) {
-    var text = (PROMO && PROMO.waText ? PROMO.waText : BASE_TEXT) + '\nSoy ' + d.name + ' y me dedico a ' + d.business + '. Mi número: ' + d.phone + '.';
+    var text = (PROMO && PROMO.waText ? PROMO.waText : BASE_TEXT) + '\nSoy ' + d.name + (d.business ? ' y me dedico a ' + d.business : '') + '. Mi número: ' + d.phone + '.';
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 

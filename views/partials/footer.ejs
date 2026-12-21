@@ -4,7 +4,7 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="/" aria-label="FLAKS, ir al inicio"><%- include('logo', { variant: 'header' }) %></a>
-        <p>Agencia digital de Buenos Aires. Sitios web, redes sociales y pauta publicitaria para que tu negocio crezca.</p>
+        <p><%= site.description %></p>
       </div>
       <div class="footer-col">
         <h2>Servicios</h2>
@@ -19,11 +19,12 @@
       <div class="footer-col">
         <h2>Empresa</h2>
         <ul>
+          <li><a href="/nosotros">Quiénes somos</a></li>
           <li><a href="/#proyectos">Proyectos</a></li>
           <li><a href="/#proceso">Cómo trabajamos</a></li>
           <li><a href="/blog">Blog y guías</a></li>
           <li><a href="/recursos">Recursos gratuitos</a></li>
-          <li><a href="/#contacto">Contacto</a></li>
+          <li><a href="/contacto">Contacto</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -38,7 +39,7 @@
     </div>
     <div class="footer-bottom">
       <p>© <%= site.year %> FLAKS. Todos los derechos reservados.</p>
-      <a href="/privacidad">Política de privacidad</a>
+      <span class="footer-legal"><a href="/privacidad">Política de privacidad</a> · <a href="/terminos">Términos y condiciones</a></span>
     </div>
   </div>
 </footer>

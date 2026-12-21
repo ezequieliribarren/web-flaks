@@ -319,7 +319,7 @@ html.lenis, html.lenis body { height: auto; }
   border-radius: 999px;
   transition: color 0.2s;
 }
-.nav a:hover, .nav a[aria-current='true'] { color: var(--text); }
+.nav a:hover, .nav a[aria-current='true'], .nav a[aria-current='page'] { color: var(--text); }
 .header-actions { display: flex; align-items: center; gap: 0.5rem; }
 .header-actions .btn--ghost { display: none; }
 
@@ -369,6 +369,11 @@ body.menu-open { overflow: hidden; }
   .nav { display: block; }
   .menu-toggle { display: none; }
   .header-actions .btn--ghost { display: inline-flex; }
+}
+/* Con 6 links (Nosotros y Blog incluidos) el menú se aprieta en pantallas medianas. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .nav ul { gap: 0; }
+  .nav a { padding: 0 0.6rem; }
 }
 
 /* ---------- Formularios ---------- */
@@ -640,6 +645,12 @@ body.menu-open { overflow: hidden; }
 @media (hover: hover) and (pointer: fine) {
   .plist__preview { display: block; }
   .plist__preview.is-visible { opacity: 1; }
+}
+/* Texto de ayuda del portfolio: con mouse se habla de pasar el mouse; en pantallas táctiles, de tocar. */
+.hint-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .hint-mouse { display: inline; }
+  .hint-touch { display: none; }
 }
 
 
