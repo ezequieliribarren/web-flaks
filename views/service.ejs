@@ -2,7 +2,8 @@
   const pad = (n) => String(n).padStart(2, '0');
   const lead = portfolio[0];
   const isBuild = page.kind === 'build';
-  const trust = page.trust || ['Lista en ' + page.delivery, 'Hosting, dominio y SSL incluidos'];
+  const trust = page.trust || ['Lista en ' + page.delivery, 'Hosting y SSL incluidos'];
+  const budgetBot = locals.flaksbot;
   const processTitle = page.processTitle || { text: 'De la idea al lanzamiento', accent: 'en ' + page.delivery + '.' };
   const contactTitle = page.contactTitle || { text: 'Tu ' + page.name.toLowerCase() + ',', accent: 'lista en ' + page.delivery + '.' };
 %>
@@ -17,7 +18,7 @@
       <p class="s-hero__title"><%= page.h1 %> <span class="rotator accent" data-rotator="<%= JSON.stringify(page.rotating) %>"><%= page.rotating[0] %></span></p>
       <p class="s-hero__sub"><%= page.subtitle %></p>
       <div class="s-hero__ctas">
-        <a class="btn btn--primary gtm-wa-hero-<%= gtmCode %>" href="<%= wa(waText) %>" target="_blank" rel="noopener" data-wa="hero"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span></a>
+        <a class="btn btn--primary gtm-wa-hero-<%= gtmCode %>" <% if (locals.paid && budgetBot) { %>href="#contacto" data-flaksbot-budget<% } else { %>href="<%= wa(waText) %>" target="_blank" rel="noopener" data-wa="hero"<% } %>><%- include('partials/icon', { name: 'whatsapp' }) %><% if (locals.paid && budgetBot) { %>Pedí tu presupuesto<% } else { %>Hablar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span><% } %></a>
         <a class="btn btn--ghost" href="#que-incluye">Ver qué incluye<%- include('partials/icon', { name: 'arrow-down' }) %></a>
       </div>
       <% if (trust.length) { %>
@@ -101,7 +102,7 @@
     </ol>
     <div class="s-inline-cta" data-reveal>
       <p><% if (page.delivery) { %>¿Lo querés para tu negocio? Lista en <strong><%= page.delivery %></strong>.<% } else { %>¿Lo querés para tu marca? <strong>Arrancamos este mes.</strong><% } %></p>
-      <a class="btn btn--primary gtm-wa-planes-<%= gtmCode %>" href="<%= wa(waText) %>" target="_blank" rel="noopener" data-wa="incluye"><%- include('partials/icon', { name: 'whatsapp' }) %>Pedir presupuesto por WhatsApp</a>
+      <a class="btn btn--primary gtm-wa-planes-<%= gtmCode %>" <% if (budgetBot) { %>href="#contacto" data-flaksbot-budget<% } else { %>href="<%= wa(waText) %>" target="_blank" rel="noopener" data-wa="incluye"<% } %>><%- include('partials/icon', { name: 'whatsapp' }) %>Pedir presupuesto por WhatsApp</a>
     </div>
   </div>
 </section>
@@ -264,5 +265,5 @@
 <!-- CTA fijo en móvil -->
 <div class="s-sticky" data-sticky-cta>
   <a class="btn btn--primary gtm-wa-cta-<%= gtmCode %>" href="<%= wa(waText) %>" target="_blank" rel="noopener" data-wa="sticky"><%- include('partials/icon', { name: 'whatsapp' }) %>WhatsApp</a>
-  <a class="btn btn--ghost" href="#contacto" data-cta="sticky">Pedir presupuesto</a>
+  <a class="btn btn--ghost" href="#contacto" data-cta="sticky"<% if (budgetBot) { %> data-flaksbot-budget<% } %>>Pedir presupuesto</a>
 </div>

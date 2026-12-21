@@ -191,7 +191,7 @@ router.post(
       notifyLead({ name, industry, phone, source, promo: cleanPromo(req.body?.promo), page, campaign: utm.utm_campaign || utm.utm_source || '', gclid: utm.gclid, device: cleanDevice(req.body?.device) })
         .catch((e) => console.error('[flaksbot] No se pudo enviar el aviso por mail:', e.message));
     }
-    res.status(lead.duplicate ? 200 : 201).json({ ok: true });
+    res.status(lead.duplicate ? 200 : 201).json({ ok: true, saved: true, created: !lead.duplicate });
   })
 );
 

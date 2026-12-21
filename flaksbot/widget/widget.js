@@ -114,7 +114,7 @@
     '<label for="fb-biz">¿A qué te dedicás?</label><input class="f" id="fb-biz" name="business" maxlength="120" autocomplete="organization-title" placeholder="Ej: tienda de ropa, estudio contable" required><div class="err" id="e-biz" aria-live="polite"></div>' +
     '<label for="fb-tel">¿Cuál es tu número de WhatsApp?</label><input class="f" id="fb-tel" name="phone" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel" placeholder="Ej: 11 5555 5555" required><div class="err" id="e-tel" aria-live="polite"></div>' +
     '<div class="trap" aria-hidden="true"><label for="fb-web">No completar</label><input id="fb-web" name="website" tabindex="-1" autocomplete="off"></div>' +
-    '<button type="submit" class="go">' + ICON_WA + '<span class="gotxt">Ir a WhatsApp</span></button></form>' +
+    '<p class="err" role="status" data-save-status></p><button type="submit" class="go">' + ICON_WA + '<span class="gotxt">Ir a WhatsApp</span></button></form>' +
     '<div class="done" hidden></div></div>' +
     '<div class="note">Al continuar aceptás nuestra <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</div>' +
     '</section>' +
@@ -122,6 +122,9 @@
 
   var $ = function (s) { return root.querySelector(s); };
   var launcher = $('.launcher'), panel = $('.panel'), form = $('.form'), done = $('.done'), intro = $('.say');
+  var submitButton = form.querySelector('button[type="submit"]');
+  var saveStatus = $('[data-save-status]');
+  var saving = false;
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
@@ -142,11 +145,19 @@
   }
   // El cartel de descuento de la página abre el asistente en modo promo.
   window.addEventListener('flaksbot:open', function (e) {
+    if (saving) { if (panel.hidden) open(); return; }
     var d = (e && e.detail) || {};
     PROMO = d.id ? { id: String(d.id).slice(0, 30), title: String(d.title || '').slice(0, 120), waText: String(d.waText || '').slice(0, 300) } : null;
     if (!panel.hidden && !done.hidden) { close(); }
     applyMode();
     if (panel.hidden) open(); else { refreshHours(); beacon('open'); }
+  });
+
+  document.addEventListener('click', function (event) {
+    var trigger = event.target.closest('[data-flaksbot-budget]');
+    if (!trigger || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    window.dispatchEvent(new CustomEvent('flaksbot:open'));
   });
 
   function open() {
@@ -163,7 +174,7 @@
     if (!done.hidden) { form.reset(); form.hidden = false; intro.hidden = false; done.hidden = true; done.textContent = ''; }
     panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus();
   }
-  launcher.addEventListener('click', function () { if (panel.hidden) { PROMO = null; open(); } else close(); });
+  launcher.addEventListener('click', function () { if (panel.hidden) { if (!saving) PROMO = null; open(); } else close(); });
   $('.close').addEventListener('click', close);
   root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); close(); } });
 
@@ -195,26 +206,41 @@
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 
-  form.addEventListener('submit', function (e) {
+  form.addEventListener('submit', async function (e) {
     e.preventDefault();
+    if (saving) return;
     var d = validate();
     if (!d) return;
     if (!WA_NUMBER) { setErr('#e-tel', $('#fb-tel'), 'No pudimos conectarnos. Probá de nuevo en unos minutos.'); loadConfig(); return; }
+    saving = true;
+    submitButton.disabled = true;
+    saveStatus.textContent = 'Guardando tu consulta…';
     var url = waUrl(d);
     // WhatsApp se abre en el mismo gesto del clic (si no, el navegador bloquea la ventana); el prospecto se guarda en paralelo.
     // En flaks.com.ar se "toca" un enlace oculto de la página: así GTM mide el clic igual que el WhatsApp flotante de antes.
     var link = document.querySelector('a[data-flaksbot-wa]');
     if (link) { link.href = url; link.setAttribute('data-wa', PROMO ? 'promo' : 'float'); link.click(); link.setAttribute('data-wa', 'float'); } else { try { window.open(url, '_blank', 'noopener'); } catch (err) {} }
-    track('flaksbot_lead_captured');
     track('flaksbot_whatsapp_click');
     // Campaña: de la URL actual o, si la persona ya navegó por el sitio, la que guardó el sitio al llegar (solo lectura).
     var utm = {}, p = new URLSearchParams(location.search), saved = {};
     try { saved = JSON.parse(sessionStorage.getItem('flaks_utm') || '{}'); } catch (e) { saved = {}; }
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid'].forEach(function (k) { var v = p.get(k) || saved[k]; if (v) utm[k] = String(v).slice(0, 200); });
-    fetch(API + '/lead', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ key: KEY, name: d.name, business: d.business, phone: d.phone, website: $('#fb-web').value, page: location.origin + location.pathname, utm: utm, source: source(), promo: PROMO ? PROMO.id : null, device: device(), referrer: (function () { try { return document.referrer ? new URL(document.referrer).origin : ''; } catch (e) { return ''; } })() })
-    }).catch(function () {});
+    try {
+      var response = await fetch(API + '/lead', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ key: KEY, name: d.name, business: d.business, phone: d.phone, website: $('#fb-web').value, page: location.origin + location.pathname, utm: utm, source: source(), promo: PROMO ? PROMO.id : null, device: device(), referrer: (function () { try { return document.referrer ? new URL(document.referrer).origin : ''; } catch (e) { return ''; } })() })
+      });
+      var result = await response.json();
+      if (!response.ok || result.saved !== true) throw new Error('Consulta sin guardar');
+      if (result.created === true) track('flaksbot_lead_captured');
+      saveStatus.textContent = '';
+    } catch (error) {
+      saveStatus.textContent = 'No pudimos guardar tu consulta. Podés enviarla por WhatsApp o volver a intentar.';
+      return;
+    } finally {
+      saving = false;
+      submitButton.disabled = false;
+    }
 
     form.hidden = true; intro.hidden = true; done.hidden = false; done.textContent = '';
     var bubble = el('div', 'bubble', '¡Listo, ' + d.name.split(' ')[0] + '! ' + (PROMO ? 'Tu ' + promoOff() + ' te lo aplicamos por WhatsApp. ' : '') + (enHorario() ? T_SOON : T_LATER));

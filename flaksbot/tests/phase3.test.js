@@ -104,6 +104,7 @@ test('CORS solo para dominios autorizados', async () => {
 test('guarda el prospecto con nombre, rubro y número; limpia el teléfono y la página', async () => {
   const r = await post('/lead', lead({ utm: { utm_source: 'google' } }));
   assert.equal(r.status, 201, JSON.stringify(r.json));
+  assert.deepEqual(r.json, { ok: true, saved: true, created: true });
   const row = (await db.query('SELECT * FROM leads WHERE tenant_id = ?', [ctx.A.id]))[0];
   assert.equal(row.name, 'Ana Pérez');
   assert.equal(row.industry, 'Tienda de ropa');
@@ -117,6 +118,7 @@ test('guarda el prospecto con nombre, rubro y número; limpia el teléfono y la 
 test('el mismo número en 24 h no duplica el prospecto (lo actualiza)', async () => {
   const r = await post('/lead', lead({ name: 'Ana P.', business: 'Moda' }));
   assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ok: true, saved: true, created: false });
   const rows = await db.query('SELECT name, industry FROM leads WHERE tenant_id = ?', [ctx.A.id]);
   assert.equal(rows.length, 1);
   assert.deepEqual([rows[0].name, rows[0].industry], ['Ana P.', 'Moda']);
@@ -139,6 +141,7 @@ test('campo señuelo (robots): responde ok pero no guarda nada', async () => {
   const before = (await db.query('SELECT COUNT(*) AS n FROM leads'))[0].n;
   const r = await post('/lead', lead({ phone: '1177778888', website: 'http://spam.test' }));
   assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ok: true });
   assert.equal((await db.query('SELECT COUNT(*) AS n FROM leads'))[0].n, before);
 });
 
