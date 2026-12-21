@@ -48,7 +48,7 @@
           <% shots.forEach(function (p, i) { const a = p.images.alt; const sm = small(a) || a; %><img class="rot-img<%= i ? '' : ' is-active' %>" <%= i ? 'data-' : '' %>src="<%= asset(exists(sm) ? sm : a) %>" alt="" width="1440" height="900" decoding="async"<% if (!i) { %> loading="lazy"<% } %>><% }) %>
         </div>
       </div>
-      <p class="s-hero__caption"><span class="num-label">Proyecto real</span> <a href="<%= lead.url %>" target="_blank" rel="noopener" data-rot-link><span data-rot-title><%= lead.title %></span><span class="sr-only"> (abre en una pestaña nueva)</span></a></p>
+      <p class="s-hero__caption"><span class="num-label">Proyecto real</span> <span data-rot-title><%= lead.title %></span></p>
     </div>
     <% } else if (page.visual) { %>
     <div class="s-hero__media s-hero__media--visual">
@@ -114,10 +114,10 @@
     <div class="section-head" data-reveal>
       <p class="eyebrow">Portfolio</p>
       <h2 id="portfolio-title">Proyectos reales, <span class="accent">online hoy.</span></h2>
-      <p class="muted"><span class="hint-mouse">Pasá el mouse para ver cada sitio. Hacé clic para abrirlo.</span><span class="hint-touch">Tocá cada sitio para abrirlo.</span></p>
+      <p class="muted"><span class="hint-mouse">Pasá el mouse para ver cada sitio. Hacé clic para abrirlo.</span><span class="hint-touch">Tocá cada sitio para abrirlo.</span> ¿Te gusta uno? Tocá <strong>Quiero una así</strong> y te pasamos presupuesto.</p>
     </div>
     <div class="s-plist" data-plist data-reveal>
-      <%- include('partials/project-list', { list: portfolio }) %>
+      <%- include('partials/project-list', { list: portfolio, cta: budgetBot ? 'bot' : 'wa', waText: waText }) %>
     </div>
     <div class="plist__preview" aria-hidden="true" data-plist-preview><img alt="" width="800" height="500" decoding="async"></div>
     <% if (page.portfolioCta) { %>

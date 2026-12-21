@@ -138,7 +138,7 @@
               <ul class="checks">
                 <% p.bullets.forEach(function (b) { %><li><%- include('partials/icon', { name: 'check' }) %><span><%= b %></span></li><% }) %>
               </ul>
-              <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
+              <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
             </div>
             <div class="pcard__media" data-parallax-group>
               <%- include('partials/browser', { project: p, kind: 'hero', cls: 'pcard__main', sizes: '(min-width: 900px) 42vw, 80vw' }) %>
