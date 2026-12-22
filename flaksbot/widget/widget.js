@@ -1,10 +1,11 @@
 /*! FlaksBot widget — https://flaks.com.ar
  * Instalación: <script src="https://flaks.com.ar/flaksbot/widget.js" data-key="CLAVE_PUBLICA" async></script>
  * Atributos opcionales: data-whatsapp (número, solo dígitos), data-wa-text (mensaje base para WhatsApp),
- *   data-offset-bottom (px), data-offset-bottom-mobile (px), data-mobile-max (px, ancho hasta el que rige el offset móvil; 480 por defecto).
+ *   data-offset-bottom (px), data-offset-bottom-mobile (px), data-mobile-max (px, ancho hasta el que rige el offset móvil; 480 por defecto),
+ *   data-direct (sin formulario: el botón y el cartel de descuento abren WhatsApp al toque con el texto armado; se sigue contando cada apertura).
  * La página puede esconder el botón: marcando elementos con data-flaksbot-hide (se esconde mientras están en pantalla,
  *   por ejemplo un formulario de contacto) o con los eventos window 'flaksbot:hide' / 'flaksbot:show' (detail.reason).
- * Hace una sola cosa: pide nombre, número y (opcional) rubro, guarda el prospecto y abre WhatsApp.
+ * Hace una sola cosa: pide nombre, número y (opcional) rubro, guarda el prospecto y abre WhatsApp (con data-direct, solo abre WhatsApp).
  * Vive en un Shadow DOM: no hereda ni pisa los estilos de la página. No guarda datos personales en el navegador. */
 (function () {
   'use strict';
@@ -20,6 +21,8 @@
   var MOBILE_MAX = parseInt(script.getAttribute('data-mobile-max'), 10) || 480;
   var BASE_TEXT = script.getAttribute('data-wa-text') || 'Hola! Quiero consultar.';
   var WA_NUMBER = String(script.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
+  // Modo directo: no pide datos. Solo rige si el número vino en el atributo (si no, queda el formulario de siempre).
+  var DIRECT = script.hasAttribute('data-direct') && script.getAttribute('data-direct') !== 'false' && !!WA_NUMBER;
 
   // Horario de atención: lunes a viernes de 9 a 18 h (hora de Argentina). Cambia el texto de la respuesta.
   function enHorario() {
@@ -149,11 +152,23 @@
     root.querySelector('.b2').textContent = promo ? 'Te lo aplicamos por WhatsApp.' : 'Así te atendemos más rápido.';
     root.querySelector('.gotxt').textContent = promo ? 'Quiero mi ' + off + ' por WhatsApp' : 'Ir a WhatsApp';
   }
+  // Modo directo: abre WhatsApp en el mismo clic con el texto de la página (o el del cartel de descuento).
+  // Cuenta la apertura igual que antes (evento anónimo 'open' para el panel y flaksbot_open para GTM).
+  function goDirect() {
+    track('flaksbot_open');
+    beacon('open');
+    var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(PROMO && PROMO.waText ? PROMO.waText : BASE_TEXT);
+    var link = document.querySelector('a[data-flaksbot-wa]');
+    if (link) { link.href = url; link.setAttribute('data-wa', PROMO ? 'promo' : 'float'); link.click(); link.setAttribute('data-wa', 'float'); } else { try { window.open(url, '_blank', 'noopener'); } catch (err) {} }
+    track('flaksbot_whatsapp_click');
+  }
+
   // El cartel de descuento de la página abre el asistente en modo promo.
   window.addEventListener('flaksbot:open', function (e) {
     if (saving) { if (panel.hidden) open(); return; }
     var d = (e && e.detail) || {};
     PROMO = d.id ? { id: String(d.id).slice(0, 30), title: String(d.title || '').slice(0, 120), waText: String(d.waText || '').slice(0, 300) } : null;
+    if (DIRECT) { goDirect(); return; }
     if (!panel.hidden && !done.hidden) { close(); }
     applyMode();
     if (panel.hidden) open(); else { refreshHours(); beacon('open'); }
@@ -180,7 +195,11 @@
     if (!done.hidden) { form.reset(); form.hidden = false; intro.hidden = false; done.hidden = true; done.textContent = ''; }
     panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); syncAway(); if (!fbRoot.classList.contains('away')) launcher.focus();
   }
-  launcher.addEventListener('click', function () { if (panel.hidden) { if (!saving) PROMO = null; open(); } else close(); });
+  launcher.addEventListener('click', function () {
+    if (DIRECT) { PROMO = null; goDirect(); return; }
+    if (panel.hidden) { if (!saving) PROMO = null; open(); } else close();
+  });
+  if (DIRECT) launcher.removeAttribute('aria-expanded');
   $('.close').addEventListener('click', close);
 
   // Esconder el botón cuando la página lo pide (formulario a la vista, menú abierto, cartel de descuento).

@@ -141,7 +141,7 @@
     promo.querySelector('[data-promo-close]').addEventListener('click', close);
     promo.querySelector('[data-promo-cta]').addEventListener('click', function (e) {
       dl({ event: 'promo_click', promo: promoId, page_path: location.pathname });
-      // Con FlaksBot activo, el descuento se accede completando los 3 datos del asistente (no va directo a WhatsApp).
+      // Con FlaksBot activo, el cartel pasa por el widget: abre WhatsApp directo con el texto del descuento y se cuenta en el panel.
       if (window.__flaksbot) {
         e.preventDefault();
         var a = e.currentTarget;
