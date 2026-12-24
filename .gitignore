@@ -7,3 +7,7 @@ Thumbs.db
 /.shots/
 # Video original (48 MB): el sitio usa las versiones comprimidas vsl-720.mp4 / vsl-preview.mp4
 public/img/video/vsl.mp4
+
+# Datos en claro de los recaps de clientes: nunca al repo (es público). Solo se sube el .enc cifrado.
+/recaps-privados/
+/data/recaps/**/*.json

@@ -1,0 +1,84 @@
+/* Recaps privados de clientes: marca FLAKS (#130F1E, #332E46, #00FF7F, Archivo + Inter). */
+@font-face{font-family:Inter;src:url(/fonts/inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#130F1E;--card:#1d1830;--card2:#332E46;--ink:#f3f1f8;--soft:#b9b3cc;--line:#3d3754;--accent:#00FF7F;--empty:#241f36}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Archivo,Inter,system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+img{max-width:100%}
+.hero{background:linear-gradient(160deg,#130F1E 0%,#332E46 100%)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.logo{height:28px;width:auto}
+.brand{font-family:Archivo,sans-serif;font-weight:600;letter-spacing:.02em;color:var(--soft)}
+.out{font:inherit;font-size:14px;color:var(--soft);background:transparent;border:1px solid var(--line);border-radius:99px;padding:10px 16px;min-height:44px;cursor:pointer}
+.out:hover,.out:focus-visible{color:var(--ink);border-color:var(--accent)}
+.hero h1{font-size:clamp(34px,6vw,56px);margin:22px 0 12px;max-width:20ch}
+.hero p{color:var(--soft);max-width:58ch;margin:0}
+.year{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:32px 0 8px}
+.year button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:6px;padding:6px 0;min-height:44px;border-radius:8px}
+.year button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.year i{display:block;width:100%;height:clamp(28px,6vw,54px);border-radius:6px;background:rgba(255,255,255,.08)}
+.year .d i{background:var(--accent)}.year .p i{background:linear-gradient(var(--accent) 50%,rgba(255,255,255,.08) 50%)}
+.year span{font-size:13px;color:var(--soft)}
+.key{font-size:13px;color:var(--soft);margin:0}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-top:30px}
+.nums div{border-top:1px solid var(--line);padding-top:12px}
+.nums .big{font-size:clamp(32px,5vw,46px)}
+.nums .hl .big{color:var(--accent)}
+.nums small{display:block;color:var(--soft);font-size:14px}
+.trip{display:grid;grid-template-columns:44px minmax(0,1fr);gap:clamp(12px,3vw,28px);position:relative}
+.rail{position:relative}
+.rail::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line)}
+.rail .fill{position:absolute;left:50%;top:0;width:2px;margin-left:-1px;background:var(--accent);height:0}
+.ball{position:absolute;left:50%;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 6px rgba(0,255,127,.18),0 0 24px rgba(0,255,127,.45);transition:top .25s ease-out}
+.stops{display:grid;gap:22px}
+.stop{background:var(--card);border-radius:14px;padding:clamp(18px,3vw,28px);border:1px solid var(--line);transition:border-color .3s,transform .5s ease,opacity .5s ease}
+.js .stop.pre{opacity:.35;transform:translateY(16px)}
+.stop.on{border-color:var(--accent)}
+.stop h2{font-size:clamp(28px,4.5vw,40px)}
+.when{color:var(--soft);font-size:14px;margin:4px 0 14px}
+.lead{font-size:18px;margin:0 0 16px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin:0 0 14px}
+.figs b{display:block;font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(26px,4vw,34px);line-height:1.1}
+.figs .m b{color:var(--accent)}
+.figs span{font-size:14px;color:var(--soft)}
+.stop ul{margin:0;padding-left:20px}
+.stop li{margin:4px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--accent);color:#130F1E;margin-bottom:10px}
+h2.sec{font-size:clamp(30px,5vw,44px);margin-bottom:8px}
+.sub{color:var(--soft);margin:0 0 24px;max-width:62ch}
+.bars{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.row .t{height:18px;background:var(--empty);border-radius:4px;overflow:hidden}
+.row .t i{display:block;height:100%;background:#7d74a3;border-radius:4px}
+.row.top .t i{background:var(--accent)}
+.row em{font-style:normal;color:var(--soft);font-size:14px;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(24px,4vw,48px)}
+.alt{background:var(--card)}
+.destacado{background:var(--card2)}
+.destacado .big{font-size:clamp(56px,10vw,96px);color:var(--accent)}
+.destacado .lead{font-size:19px;max-width:58ch}
+.destacado h3{font-size:22px;margin-bottom:14px}
+.close ol{margin:0;padding-left:22px;max-width:62ch}
+.close li{margin:10px 0}
+.close b{color:var(--accent);font-weight:600}
+.notes{font-size:14px;color:var(--soft);background:var(--card)}
+.notes h3{font-size:24px;margin-bottom:8px;color:var(--ink)}
+.notes ul{padding-left:18px;max-width:70ch}
+.foot{background:#0d0a16;color:var(--soft);display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.foot p{margin:0;font-size:14px}
+/* Login */
+.recap-login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#130F1E 0%,#332E46 100%)}
+.login{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;display:grid;gap:12px}
+.login h1{font-size:32px;margin-top:8px}
+.login .sub{margin:0}
+.login label{font-size:14px;color:var(--soft)}
+.login input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px}
+.login input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.login button{font:inherit;font-weight:600;color:#130F1E;background:var(--accent);border:0;border-radius:10px;min-height:48px;cursor:pointer}
+.login button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.err{color:#ff8f8f;margin:0;font-size:14px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ball,.stop{transition:none}.js .stop.pre{opacity:1;transform:none}}

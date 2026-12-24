@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title><%= data.tituloPestana || 'Recap' %></title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap">
+<link rel="stylesheet" href="<%= asset('/css/recap.css') %>">
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand" id="marca"></div>
+      <div class="acts">
+        <img class="logo" src="<%= asset('/img/brand/logo-wordmark.png') %>" alt="Logo de la agencia" width="146" height="30">
+        <form method="post" action="<%= logout %>"><button type="submit" class="out">Cerrar sesión</button></form>
+      </div>
+    </div>
+    <h1 id="titulo"></h1>
+    <p id="bajada"></p>
+    <div class="year" id="year"></div>
+    <p class="key" id="clave-meses"></p>
+    <div class="nums" id="nums"></div>
+  </div>
+</header>
+<main>
+  <section class="band">
+    <div class="wrap trip">
+      <div class="rail" aria-hidden="true"><div class="fill" id="fill"></div><div class="ball" id="ball"></div></div>
+      <div class="stops" id="stops"></div>
+    </div>
+  </section>
+  <section class="band destacado" id="destacado"></section>
+  <section class="band alt"><div class="wrap two" id="graficos"></div></section>
+  <section class="band close" id="cierre"></section>
+  <section class="band notes" id="notas"></section>
+</main>
+<footer class="band foot">
+  <img class="logo" src="<%= asset('/img/brand/logo-wordmark.png') %>" alt="Logo de la agencia" width="122" height="25">
+  <p id="pie"></p>
+</footer>
+<script type="application/json" id="recap-data"><%- json %></script>
+<script nonce="<%= nonce %>" src="<%= asset('/js/recap.js') %>"></script>
+</body>
+</html>

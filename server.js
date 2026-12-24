@@ -146,6 +146,8 @@ app.use((req, res, next) => {
 // 5) Rutas.
 app.use(require('./routes/sitemap'));
 app.use(require('./routes/contact'));
+// Recaps privados de clientes (con contraseña, noindex y fuera del sitemap).
+app.use(require('./routes/recaps'));
 app.use(require('./routes/pages'));
 app.use(require('./routes/recursos'));
 app.use(require('./routes/blog'));

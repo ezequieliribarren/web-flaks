@@ -1,0 +1,65 @@
+// Herramientas para los recaps privados de clientes. Se corren en tu computadora, dentro de la carpeta del sitio.
+//   node scripts/recaps.js clave
+//       Genera la clave maestra (RECAPS_KEY). Se hace una sola vez para todos los clientes.
+//   node scripts/recaps.js hash
+//       Pide la contraseña de un cliente (oculta) e imprime su hash para RECAP_PASS_<CLIENTE>.
+//   node scripts/recaps.js cifrar <cliente>/<recap> <archivo.json>
+//       Cifra los datos del recap con RECAPS_KEY (del .env) y los guarda en data/recaps/<cliente>/<recap>.enc.
+// Nunca subas el JSON en claro: el repositorio es público. Guardalo en recaps-privados/ (está en .gitignore).
+require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const readline = require('readline');
+const { spawnSync } = require('child_process');
+const recaps = require('../lib/recaps');
+
+const copy = (text) => process.platform === 'win32' && spawnSync('clip', { input: text }).status === 0;
+
+function askHidden(question) {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    rl._writeToOutput = (s) => rl.output.write(s.includes(question) ? s : '*'.repeat(s.length === 1 ? 1 : 0));
+    rl.question(question, (a) => { rl.close(); process.stdout.write('\n'); resolve(a); });
+  });
+}
+
+(async () => {
+  const [cmd, target, file] = process.argv.slice(2);
+
+  if (cmd === 'clave') {
+    const key = crypto.randomBytes(32).toString('base64');
+    console.log('\nRECAPS_KEY=' + key + '\n');
+    console.log(copy(key) ? 'La clave quedó copiada al portapapeles.' : 'Copiá el valor de arriba.');
+    console.log('Guardala en el .env y en las variables de entorno de Hostinger. Si la perdés, hay que volver a cifrar los recaps.');
+    return;
+  }
+
+  if (cmd === 'hash') {
+    const pw = await askHidden('Contraseña del cliente (mínimo 12 caracteres): ');
+    if (pw.length < 12) throw new Error('La contraseña debe tener al menos 12 caracteres.');
+    if (pw !== (await askHidden('Repetila: '))) throw new Error('Las contraseñas no coinciden.');
+    const hash = await recaps.hashPassword(pw);
+    console.log('\n' + hash + '\n');
+    console.log(copy(hash) ? 'El hash quedó copiado al portapapeles.' : 'Copiá el hash de arriba.');
+    console.log('Pegalo como valor de RECAP_PASS_<CLIENTE>, por ejemplo RECAP_PASS_TENTACIONES.');
+    return;
+  }
+
+  if (cmd === 'cifrar') {
+    const [cliente, recap] = String(target || '').split('/');
+    if (!recaps.validSlug(cliente) || !recaps.validSlug(recap)) throw new Error('Usá cliente/recap en minúsculas, por ejemplo tentaciones/recap-2026.');
+    if (!file) throw new Error('Falta el archivo JSON con los datos.');
+    if (!recaps.masterKey()) throw new Error('Falta RECAPS_KEY en el .env (generala con: node scripts/recaps.js clave).');
+    const data = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
+    const out = recaps.filePath(cliente, recap);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, recaps.encrypt(data, recaps.subKey('recaps:datos')) + '\n');
+    recaps.loadData(cliente, recap); // comprobación: se vuelve a abrir con la misma clave
+    console.log('Listo: ' + path.relative(process.cwd(), out));
+    console.log('La página va a estar en /clientes/' + cliente + '/' + recap + ' cuando cargues ' + recaps.envName(cliente) + '.');
+    return;
+  }
+
+  console.log('Uso: node scripts/recaps.js clave | hash | cifrar <cliente>/<recap> <archivo.json>');
+})().catch((e) => { console.error('Error:', e.message); process.exitCode = 1; });

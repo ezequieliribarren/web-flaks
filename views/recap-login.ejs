@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Recap privado</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap">
+<link rel="stylesheet" href="<%= asset('/css/recap.css') %>">
+</head>
+<body class="recap-login">
+<main class="band">
+  <form class="login" method="post" action="<%= action %>">
+    <img class="logo" src="<%= asset('/img/brand/logo-wordmark.png') %>" alt="Logo de la agencia" width="146" height="30">
+    <h1>Recap privado</h1>
+    <p class="sub">Ingresá la contraseña que te pasamos para ver el recorrido.</p>
+    <label for="clave">Contraseña</label>
+    <input id="clave" name="clave" type="password" autocomplete="current-password" required maxlength="200" autofocus>
+    <% if (error) { %><p class="err" role="alert"><%= error %></p><% } %>
+    <button type="submit">Entrar</button>
+  </form>
+</main>
+</body>
+</html>
