@@ -49,7 +49,8 @@ router.get('/clientes/:cliente/:recap', privateHeaders, exists, (req, res, next)
   }
   // El JSON va embebido solo después de validar la sesión; "<" se escapa para que no pueda cerrar el script.
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  res.render('recap', { layout: false, data, json, logout: `/clientes/${cliente}/salir` });
+  // Plantilla de logros (tarjetas) si los datos traen "logros"; si no, la plantilla detallada.
+  res.render(Array.isArray(data.logros) ? 'recap-logros' : 'recap', { layout: false, data, json, logout: `/clientes/${cliente}/salir` });
 });
 
 router.post(
