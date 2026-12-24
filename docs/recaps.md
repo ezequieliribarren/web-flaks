@@ -19,6 +19,11 @@ diseño (`views/recap.ejs`, `public/css/recap.css`, `public/js/recap.js`) y los 
 
 ## Sumar un cliente nuevo
 
+Atajo: con el JSON en Descargas (o en `recaps-privados/`), `node scripts/recaps.js preparar <cliente>/<recap>` hace todo:
+pide la contraseña, crea `RECAPS_KEY` si falta, cifra, guarda las variables en el `.env`, sube el `.enc` con git e
+imprime las 2 variables para Hostinger. A mano son estos pasos:
+
+
 1. Armá el JSON con el mismo formato que el de otro recap y guardalo en `recaps-privados/<cliente>-<recap>.json`.
 2. Si es el primer recap de ese cliente, generá su contraseña: `node scripts/recaps.js hash` y cargá el resultado
    como `RECAP_PASS_<CLIENTE>` en el `.env` y en Hostinger.

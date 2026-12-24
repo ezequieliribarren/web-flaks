@@ -5,6 +5,10 @@
 //       Pide la contraseña de un cliente (oculta) e imprime su hash para RECAP_PASS_<CLIENTE>.
 //   node scripts/recaps.js cifrar <cliente>/<recap> <archivo.json>
 //       Cifra los datos del recap con RECAPS_KEY (del .env) y los guarda en data/recaps/<cliente>/<recap>.enc.
+//   node scripts/recaps.js preparar <cliente>/<recap>
+//       Todo en uno: busca el JSON (recaps-privados/, Descargas o Escritorio), pide la contraseña sin mostrarla,
+//       crea RECAPS_KEY si no existe, cifra, guarda las variables en el .env, sube el .enc a la rama con git
+//       e imprime las 2 variables para pegar en Hostinger.
 // Nunca subas el JSON en claro: el repositorio es público. Guardalo en recaps-privados/ (está en .gitignore).
 require('dotenv').config();
 const fs = require('fs');
@@ -61,5 +65,55 @@ function askHidden(question) {
     return;
   }
 
-  console.log('Uso: node scripts/recaps.js clave | hash | cifrar <cliente>/<recap> <archivo.json>');
+  if (cmd === 'preparar') {
+    const [cliente, recap] = String(target || '').split('/');
+    if (!recaps.validSlug(cliente) || !recaps.validSlug(recap)) throw new Error('Usá cliente/recap en minúsculas, por ejemplo tentaciones/recap-2026.');
+    const root = path.join(__dirname, '..');
+    const name = `${cliente}-${recap}.json`;
+    const home = require('os').homedir();
+    const where = [path.join(root, 'recaps-privados'), path.join(home, 'Downloads'), path.join(home, 'Descargas'),
+      path.join(home, 'OneDrive', 'Desktop', 'FLAKS'), path.join(home, 'OneDrive', 'Desktop'), path.join(home, 'Desktop')];
+    const found = where.map((d) => path.join(d, name)).find((f) => fs.existsSync(f));
+    if (!found) throw new Error(`No encontré ${name}. Bajalo del chat a la carpeta Descargas y volvé a correr el comando.`);
+    const priv = path.join(root, 'recaps-privados', name);
+    if (found !== priv) { fs.mkdirSync(path.dirname(priv), { recursive: true }); fs.copyFileSync(found, priv); }
+    const data = JSON.parse(fs.readFileSync(priv, 'utf8'));
+    console.log('Datos: ' + found);
+
+    // .env: se conserva RECAPS_KEY si ya existe (si cambia, hay que volver a cifrar todos los recaps).
+    const envFile = path.join(root, '.env');
+    let env = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
+    const setVar = (k, v) => {
+      const line = `${k}=${v}`;
+      const re = new RegExp(`^${k}=.*$`, 'm');
+      env = re.test(env) ? env.replace(re, () => line) : env + (env && !env.endsWith('\n') ? '\n' : '') + line + '\n';
+      process.env[k] = v;
+    };
+    if (!recaps.masterKey()) setVar('RECAPS_KEY', crypto.randomBytes(32).toString('base64'));
+
+    const pw = await askHidden(`Elegí la contraseña para ${cliente} (mínimo 12 caracteres): `);
+    if (pw.length < 12) throw new Error('La contraseña debe tener al menos 12 caracteres.');
+    if (pw !== (await askHidden('Repetila: '))) throw new Error('Las contraseñas no coinciden.');
+    setVar(recaps.envName(cliente), await recaps.hashPassword(pw));
+    fs.writeFileSync(envFile, env);
+
+    const out = recaps.filePath(cliente, recap);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, recaps.encrypt(data, recaps.subKey('recaps:datos')) + '\n');
+    recaps.loadData(cliente, recap);
+    const rel = path.relative(root, out).split(path.sep).join('/');
+    console.log('Cifrado: ' + rel);
+
+    const git = (...a) => spawnSync('git', a, { cwd: root, stdio: 'inherit' }).status === 0;
+    const committed = git('add', rel) && git('commit', '-m', `Recap ${cliente} ${recap} (datos cifrados)`);
+    const pushed = committed && git('push');
+    console.log(pushed ? 'Subido a la rama con git.' : committed ? 'Quedó guardado en git pero no se pudo subir: corré git push.' : `No pude guardarlo en git: hacé git add ${rel}, git commit y git push.`);
+
+    const lines = `RECAPS_KEY=${process.env.RECAPS_KEY}\n${recaps.envName(cliente)}=${process.env[recaps.envName(cliente)]}`;
+    console.log('\nPegá estas 2 variables en Hostinger (variables de entorno de la app Node.js):\n\n' + lines + '\n');
+    if (copy(lines)) console.log('También quedaron copiadas al portapapeles.');
+    return;
+  }
+
+  console.log('Uso: node scripts/recaps.js clave | hash | cifrar <cliente>/<recap> <archivo.json> | preparar <cliente>/<recap>');
 })().catch((e) => { console.error('Error:', e.message); process.exitCode = 1; });
