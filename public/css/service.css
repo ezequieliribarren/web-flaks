@@ -51,6 +51,7 @@
   letter-spacing: -0.05em;
   line-height: 0.95;
   max-width: 12ch;
+  text-wrap: wrap;
 }
 .rotator { display: block; position: relative; white-space: nowrap; }
 .rotator.is-out { animation: rot-out 0.35s var(--ease) forwards; }
