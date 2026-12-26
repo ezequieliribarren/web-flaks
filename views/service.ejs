@@ -8,7 +8,7 @@
   const contactTitle = page.contactTitle || { text: 'Tu ' + page.name.toLowerCase() + ',', accent: 'lista en ' + page.delivery + '.' };
 %>
 <!-- ===================== HERO ===================== -->
-<section class="s-hero" aria-labelledby="s-title">
+<section class="s-hero<%= isBuild ? ' s-hero--compact' : '' %>" aria-labelledby="s-title">
   <div class="glow s-hero__glow" aria-hidden="true"></div>
   <div class="s-hero__rays" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   <div class="container s-hero__grid">
@@ -18,8 +18,8 @@
       <p class="s-hero__title"><%= page.h1 %> <span class="rotator accent" data-rotator="<%= JSON.stringify(page.rotating) %>"><%= page.rotating[0] %></span></p>
       <p class="s-hero__sub"><%= page.subtitle %></p>
       <div class="s-hero__ctas">
-        <a class="btn btn--primary gtm-wa-hero-<%= gtmCode %>" <% if (locals.paid && budgetBot) { %>href="#contacto" data-flaksbot-budget<% } else { %>href="<%= wa(waText) %>" target="_blank" rel="noopener" data-wa="hero"<% } %>><%- include('partials/icon', { name: 'whatsapp' }) %><% if (locals.paid && budgetBot) { %>Pedí tu presupuesto<% } else { %>Hablar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span><% } %></a>
-        <a class="btn btn--ghost" href="#que-incluye">Ver qué incluye<%- include('partials/icon', { name: 'arrow-down' }) %></a>
+        <a class="btn btn--primary s-hero__wa gtm-wa-hero-<%= gtmCode %>" <% if (locals.paid && budgetBot) { %>href="#contacto" data-flaksbot-budget<% } else { %>href="<%= wa(waText) %>" target="_blank" rel="noopener" data-wa="hero"<% } %>><%- include('partials/icon', { name: 'whatsapp' }) %><% if (locals.paid && budgetBot) { %>Pedí tu presupuesto<% } else { %>Hablar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span><% } %></a>
+        <a class="btn btn--ghost s-hero__more" href="#que-incluye">Ver qué incluye<%- include('partials/icon', { name: 'arrow-down' }) %></a>
       </div>
       <% if (trust.length) { %>
       <ul class="s-hero__trust" role="list">

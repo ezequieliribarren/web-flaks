@@ -86,6 +86,14 @@
 .s-hero__caption a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
 .s-hero__caption a:hover { text-decoration-color: var(--accent); }
 
+/* Landing, sitio web y tienda en celular: sin el botón grande de WhatsApp (queda la barra fija de abajo)
+   y "Ver qué incluye" un poco más chico. */
+@media (max-width: 899px) {
+  .s-hero--compact .s-hero__wa { display: none; }
+  .s-hero--compact .s-hero__ctas { margin-top: 0; }
+  .s-hero--compact .s-hero__more { min-height: 44px; padding: 0.6em 1.2em; font-size: var(--fs-sm); }
+}
+
 @media (min-width: 900px) {
   .s-hero { min-height: min(100svh, 920px); display: flex; align-items: center; }
   .s-hero__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
