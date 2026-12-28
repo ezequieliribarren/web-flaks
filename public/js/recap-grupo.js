@@ -128,7 +128,8 @@
       c.appendChild(one);
       return c;
     }
-    if (p.titulo) c.appendChild(el('h2', '', p.titulo));
+    // En los paneles de marca el logo hace de título: el nombre queda solo para lectores de pantalla.
+    if (p.titulo && !p.logo) c.appendChild(el('h2', '', p.titulo));
     if (Array.isArray(p.logos)) {
       var lg = el('div', 'logos');
       p.logos.forEach(function (l, i) {

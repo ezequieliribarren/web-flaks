@@ -48,8 +48,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .slot{touch-action:pan-y;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;padding:64px 14px 18px}
 .anim .slot .panel{opacity:0;transform:translateY(60px) scale(.86) rotate(-2deg);transition:opacity .35s,transform .65s cubic-bezier(.2,1.45,.4,1)}
 .anim .slot.on{pointer-events:auto}
+.anim .slot .next{opacity:0;transition:opacity .3s .25s}
+.anim .slot.on .next{opacity:1}
 .anim .slot.on .panel{opacity:1;transform:none}
-.panel{position:relative;width:min(1000px,94vw);max-height:calc(100svh - 84px);overflow:auto;border-radius:26px;padding:clamp(18px,3vw,30px);display:flex;flex-direction:column;gap:14px;
+.panel{position:relative;width:min(1000px,94vw);max-height:calc(100svh - 84px);overflow-x:hidden;overflow-y:auto;border-radius:26px;padding:clamp(18px,3vw,30px);display:flex;flex-direction:column;gap:14px;
   background:linear-gradient(160deg,rgba(90,79,134,.55) 0%,rgba(51,46,70,.88) 45%,rgba(19,15,30,.95) 100%);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .panel::after{content:"";position:absolute;inset:-40% -10% auto auto;width:45%;aspect-ratio:1;border-radius:50%;background:rgba(0,255,127,.08);filter:blur(30px);pointer-events:none}
 .ph{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
