@@ -147,15 +147,10 @@
   var cards = all.map(function (l, i) {
     var wrap = el('div', 'slot');
     wrap.appendChild(card(l, i, items.length, cierre && i === N - 1));
-    if (i < N - 1) {
-      var b = el('button', 'next', i === items.length - 1 && cierre ? 'Ver el cierre' : 'Seguir el recorrido');
-      b.type = 'button';
-      b.addEventListener('click', function () { go(i + 1); });
-      wrap.appendChild(b);
-    } else {
+    if (i === N - 1) {
       var up = el('button', 'next ghost', 'Volver a empezar');
       up.type = 'button';
-      up.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      up.addEventListener('click', function () { window.scrollTo(0, 0); });
       wrap.appendChild(up);
     }
     stage.appendChild(wrap);
@@ -172,14 +167,6 @@
     var vh = window.innerHeight, vw = Math.min(window.innerWidth, 1200);
     unit = vh * 0.7;
     track.style.height = (INTRO + N * (TRAVEL + HOLD)) * unit + vh + 'px';
-    // Marcas de "imán" en el centro de cada pausa.
-    Array.prototype.forEach.call(track.querySelectorAll('.snap'), function (n) { n.remove(); });
-    var top = el('i', 'snap'); top.style.top = '0px'; track.appendChild(top);
-    for (var i = 0; i < N; i++) {
-      var m = el('i', 'snap');
-      m.style.top = (holdStart(i) + HOLD / 2) * unit + 'px';
-      track.appendChild(m);
-    }
     // Camino serpenteante: una curva por tarjeta.
     W = Math.min(vw, 560); seg = vh * 0.55; H = seg * (N + 1);
     while (world.firstChild) world.removeChild(world.firstChild);
@@ -286,8 +273,20 @@
 
   var raf = 0;
   window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; tick(); }); }, { passive: true });
-  var rt;
-  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 150); });
+  // En celulares la barra del navegador aparece y desaparece al scrollear y dispara "resize":
+  // solo se rearma si cambió el ancho o la altura de verdad (girar el celular), y se conserva el avance.
+  var rt, lastW = window.innerWidth, lastH = window.innerHeight;
+  window.addEventListener('resize', function () {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w === lastW && Math.abs(h - lastH) < lastH * 0.25) return;
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      var prog = unit ? (window.scrollY - track.offsetTop) / unit : 0;
+      lastW = window.innerWidth; lastH = window.innerHeight;
+      build();
+      window.scrollTo(0, track.offsetTop + Math.max(0, prog) * unit);
+    }, 200);
+  });
   document.getElementById('empezar-btn').addEventListener('click', function () { go(0); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== ' ') return;

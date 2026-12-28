@@ -2,7 +2,6 @@
 @font-face{font-family:Inter;src:url(/fonts/inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--bg:#130F1E;--bg2:#332E46;--ink:#f6f4fb;--soft:#c4bfd6;--g:#00FF7F}
 *{box-sizing:border-box;min-width:0}
-html{scroll-snap-type:y proximity}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.cv{font-family:Archivo,Inter,system-ui,sans-serif;font-weight:800;line-height:1.02;margin:0}
 button{font:inherit;cursor:pointer}
@@ -20,7 +19,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
 /* Escena fija con el camino */
 .track{position:relative}
-.snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:center}
 .scene{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
   background:radial-gradient(60% 40% at 15% 10%,rgba(0,255,127,.16),transparent 70%),radial-gradient(70% 50% at 90% 85%,rgba(123,108,246,.28),transparent 70%),linear-gradient(170deg,#1b1530 0%,var(--bg) 55%,#0d0a16 100%)}
 .scene::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);pointer-events:none}
@@ -50,7 +48,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .stage{position:absolute;inset:0;pointer-events:none;z-index:5}
 .anim.dim .scene::before{opacity:1}
 .scene::before{content:"";position:absolute;inset:0;z-index:4;background:rgba(10,8,18,.55);opacity:0;transition:opacity .4s;pointer-events:none}
-.slot{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:70px 18px 24px}
+.slot{touch-action:pan-y;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:70px 18px 24px}
 .anim .slot .card{opacity:0;transform:translateY(60px) scale(.7) rotate(-6deg);transition:opacity .35s,transform .6s cubic-bezier(.2,1.5,.4,1)}
 .anim .slot .next{opacity:0;transform:translateY(10px);transition:opacity .3s .25s,transform .3s .25s}
 .anim .slot.on{pointer-events:auto}
@@ -104,4 +102,4 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .intro-static{display:none;justify-items:center;text-align:center;gap:10px;padding:90px 20px 0}
 .intro-static h1{font-size:clamp(36px,8vw,60px)}
 .intro-static p{color:var(--soft);margin:0}
-@media(prefers-reduced-motion:reduce){html{scroll-snap-type:none}*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
