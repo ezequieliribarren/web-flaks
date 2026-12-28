@@ -1,0 +1,341 @@
+// Recap de grupo: una bolita recorre un camino al hacer scroll y en cada parada aparece un panel
+// con números que cuentan, barras por mes y posteos con video. Es la misma animación de recap-logros.js.
+// Lee los datos de <script type="application/json" id="recap-data"> y solo usa textContent (nunca HTML).
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  var data;
+  try { data = JSON.parse(document.getElementById('recap-data').textContent); } catch (e) { return; }
+  var paradas = Array.isArray(data.paradas) ? data.paradas : [];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null && text !== '') n.textContent = text;
+    return n;
+  }
+  function svg(tag, attrs) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  function set(id, text) { var n = document.getElementById(id); if (n && text) n.textContent = text; }
+  // Solo archivos propios del sitio, dentro de /img/recaps/.
+  function okSrc(s) { return typeof s === 'string' && /^\/img\/recaps\/[a-z0-9-]+\/[a-z0-9._-]+\.(png|jpe?g|webp|mp4)$/i.test(s); }
+  function fmt(n, d) { return n.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+
+  if (data.tituloPestana) document.title = data.tituloPestana;
+  set('marca', data.marca);
+  set('titulo', data.titulo);
+  set('bajada', data.bajada);
+  set('pie', data.pie);
+
+  function chip(l, cls) {
+    var c = el('span', 'chip' + (l.claro ? ' light' : '') + (cls ? ' ' + cls : ''));
+    if (okSrc(l.src)) { var i = new Image(); i.src = l.src; i.alt = l.alt || ''; c.appendChild(i); }
+    else c.textContent = l.alt || '';
+    return c;
+  }
+  var marcas = document.getElementById('marcas');
+  (Array.isArray(data.marcas) ? data.marcas : []).forEach(function (m) { marcas.appendChild(chip(m)); });
+
+  // ---------- Piezas de un panel ----------
+  function stat(s) {
+    var b = el('div', 'st' + (s.tono ? ' ' + s.tono : ''));
+    if (s.tag) b.appendChild(el('span', 'tag' + (s.tagTono ? ' ' + s.tagTono : ''), s.tag));
+    var v = el('p', 'v', s.v);
+    if (typeof s.n === 'number') {
+      v.dataset.n = s.n;
+      v.dataset.d = s.d || 0;
+      v.dataset.pre = s.pre || '';
+      v.dataset.suf = s.suf || '';
+    }
+    b.appendChild(v);
+    if (s.txt) b.appendChild(el('p', '', s.txt));
+    return b;
+  }
+  function stats(list) {
+    var g = el('div', 'grid');
+    (list || []).forEach(function (s) { g.appendChild(stat(s)); });
+    return g;
+  }
+  function barras(b) {
+    var box = el('div', 'box');
+    if (b.titulo) box.appendChild(el('h3', '', b.titulo));
+    var vals = (b.valores || []).filter(function (x) { return typeof x === 'number'; });
+    var mx = Math.max.apply(null, vals.concat([1])), hi = vals.indexOf(mx);
+    var wrap = el('div', 'bars' + (b.alto ? ' tall' : ''));
+    var meses = el('div', 'mx');
+    wrap.style.setProperty('--n', vals.length);
+    meses.style.setProperty('--n', vals.length);
+    var desde = Math.max(1, Math.min(12, b.desde || 1)) - 1;
+    vals.forEach(function (v, i) {
+      var bar = el('i', (b.tono || '') + (i === hi ? ' hi' : ''));
+      bar.style.setProperty('--h', Math.max(4, v / mx * 100) + '%');
+      bar.style.transitionDelay = (i * 0.04) + 's';
+      bar.title = fmt(v, v % 1 ? 1 : 0);
+      if (b.etiquetas) bar.appendChild(el('b', '', fmt(v, v % 1 ? 1 : 0)));
+      wrap.appendChild(bar);
+      meses.appendChild(el('span', '', MESES[(desde + i) % 12]));
+    });
+    box.appendChild(wrap);
+    box.appendChild(meses);
+    return box;
+  }
+  function post(p, rank) {
+    var d = el('div', 'post');
+    if (okSrc(p.video)) {
+      var v = document.createElement('video');
+      v.dataset.src = p.video;
+      if (okSrc(p.poster)) v.poster = p.poster;
+      v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      if (p.alt) v.setAttribute('aria-label', p.alt);
+      d.appendChild(v);
+    } else if (okSrc(p.img)) {
+      var im = new Image(); im.src = p.img; im.alt = p.alt || ''; im.loading = 'lazy'; d.appendChild(im);
+    }
+    if (rank) d.appendChild(el('span', 'rk', String(rank)));
+    if (p.titulo || p.sub) {
+      var cap = el('div', 'cap');
+      if (p.titulo) cap.appendChild(el('b', '', p.titulo));
+      if (p.sub) cap.appendChild(el('span', '', p.sub));
+      d.appendChild(cap);
+    }
+    return d;
+  }
+
+  function panel(p) {
+    var c = el('section', 'panel');
+    c.setAttribute('aria-label', p.titulo || '');
+    if (p.logo) {
+      var ph = el('div', 'ph');
+      ph.appendChild(chip(p.logo));
+      if (p.cnt) ph.appendChild(el('p', 'cnt', p.cnt));
+      c.appendChild(ph);
+    } else if (p.cnt) c.appendChild(el('p', 'cnt', p.cnt));
+
+    if (p.uno) {
+      var one = el('div', 'one');
+      one.appendChild(post(p.uno, 1));
+      var side = el('div');
+      side.appendChild(el('h2', '', p.titulo));
+      if (p.bajada) side.appendChild(el('p', 'lead', p.bajada));
+      if (p.stats) side.appendChild(stats(p.stats));
+      one.appendChild(side);
+      c.appendChild(one);
+      return c;
+    }
+    if (p.titulo) c.appendChild(el('h2', '', p.titulo));
+    if (Array.isArray(p.logos)) {
+      var lg = el('div', 'logos');
+      p.logos.forEach(function (l, i) {
+        if (i) lg.appendChild(el('span', 'plus', '+'));
+        lg.appendChild(okSrc(l.src) ? chip(l) : el('div', 'lph', l.alt || ''));
+      });
+      c.appendChild(lg);
+    }
+    if (p.bajada) c.appendChild(el('p', 'lead', p.bajada));
+    if (p.stats) c.appendChild(stats(p.stats));
+    if (Array.isArray(p.columnas)) {
+      var two = el('div', 'two');
+      p.columnas.forEach(function (col) {
+        var b = el('div', 'box');
+        if (col.titulo) b.appendChild(el('h3', '', col.titulo));
+        b.appendChild(stats(col.stats));
+        two.appendChild(b);
+      });
+      c.appendChild(two);
+    }
+    if (p.posts && Array.isArray(p.posts.items)) {
+      var g = el('div', 'posts');
+      g.style.setProperty('--c', p.posts.items.length);
+      if (p.posts.ancho) g.style.maxWidth = p.posts.ancho + 'px';
+      p.posts.items.forEach(function (it, i) { g.appendChild(post(it, i + 1)); });
+      c.appendChild(g);
+    }
+    if (p.barras) c.appendChild(barras(p.barras));
+    if (Array.isArray(p.pasos)) {
+      var ol = el('ol', 'steps');
+      p.pasos.forEach(function (t, i) {
+        var li = el('li');
+        li.appendChild(el('i', '', String(i + 1)));
+        li.appendChild(el('span', '', t));
+        ol.appendChild(li);
+      });
+      c.appendChild(ol);
+    }
+    if (p.nota) c.appendChild(el('p', 'note', p.nota));
+    if (p.cierre) c.appendChild(el('p', 'lead', p.cierre));
+    return c;
+  }
+
+  function startVideos(root) {
+    root.querySelectorAll('video').forEach(function (v) {
+      if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src;
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+    });
+  }
+  function stopVideos(root) { root.querySelectorAll('video').forEach(function (v) { try { v.pause(); } catch (e) {} }); }
+
+  var N = paradas.length;
+
+  // Sin animaciones: lista simple de paneles, con los videos con controles.
+  if (reduce || !('IntersectionObserver' in window) || !N) {
+    document.documentElement.classList.add('static');
+    var list = document.getElementById('lista');
+    paradas.forEach(function (p) { var c = panel(p); c.classList.add('on'); list.appendChild(c); });
+    list.querySelectorAll('video').forEach(function (v) { v.src = v.dataset.src; v.controls = true; v.loop = false; });
+    document.getElementById('cuenta').textContent = N + '/' + N;
+    return;
+  }
+
+  // ---------- Recorrido animado ----------
+  var root = document.documentElement;
+  root.classList.add('anim');
+  var track = document.getElementById('track');
+  var world = document.getElementById('world');
+  var stage = document.getElementById('stage');
+  var counter = document.getElementById('cuenta');
+  var intro = document.getElementById('intro');
+  var slots = paradas.map(function (p, i) {
+    var w = el('div', 'slot');
+    w.appendChild(panel(p));
+    if (i === N - 1) {
+      var up = el('button', 'next', 'Volver a empezar');
+      up.type = 'button';
+      up.addEventListener('click', function () { window.scrollTo(0, 0); });
+      w.appendChild(up);
+    }
+    stage.appendChild(w);
+    return w;
+  });
+
+  var TRAVEL = 1, HOLD = 1.4, INTRO = 0.8;
+  var unit = 0, W = 0, H = 0, seg = 0, path, ball, stars = [], lens = [], total = 0;
+  function holdStart(i) { return INTRO + i * (TRAVEL + HOLD) + TRAVEL; }
+
+  function build() {
+    var vh = window.innerHeight, vw = Math.min(window.innerWidth, 1200);
+    unit = vh * 0.7;
+    track.style.height = (INTRO + N * (TRAVEL + HOLD)) * unit + vh + 'px';
+    W = Math.min(vw, 560); seg = vh * 0.55; H = seg * (N + 1);
+    while (world.firstChild) world.removeChild(world.firstChild);
+    var s = svg('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' });
+    var pts = [[W / 2, 0]];
+    for (var k = 1; k <= N; k++) pts.push([k % 2 ? W * 0.26 : W * 0.74, seg * k]);
+    var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (var j = 1; j < pts.length; j++) {
+      var a = pts[j - 1], b = pts[j], my = (a[1] + b[1]) / 2;
+      d += ' C' + a[0] + ' ' + my + ' ' + b[0] + ' ' + my + ' ' + b[0] + ' ' + b[1];
+    }
+    s.appendChild(svg('path', { d: d, 'class': 'road' }));
+    path = svg('path', { d: d, 'class': 'done' });
+    s.appendChild(path);
+    total = path.getTotalLength();
+    lens = [0];
+    for (var q = 1; q < pts.length; q++) {
+      var tmp = svg('path', { d: d.split(' C').slice(0, q + 1).join(' C') });
+      s.appendChild(tmp); lens.push(tmp.getTotalLength()); s.removeChild(tmp);
+    }
+    stars = [];
+    for (var z = 1; z < pts.length; z++) {
+      var st = svg('g', { 'class': 'star' + (z === pts.length - 1 ? ' big' : ''), transform: 'translate(' + pts[z][0] + ' ' + pts[z][1] + ')' });
+      st.appendChild(svg('circle', { r: '26', 'class': 'halo' }));
+      st.appendChild(svg('path', { d: 'M0-16l4.5 11.5L16 0 4.5 4.5 0 16-4.5 4.5-16 0l11.5-4.5z', 'class': 'sp' }));
+      s.appendChild(st); stars.push(st);
+    }
+    ball = svg('circle', { r: '13', 'class': 'ball' });
+    s.appendChild(ball);
+    world.appendChild(s);
+    path.style.strokeDasharray = total + ' ' + total;
+    tick(true);
+  }
+
+  var shown = -1, lastY = -1;
+  function tick(force) {
+    var y = window.scrollY - track.offsetTop;
+    if (!force && y === lastY) return;
+    lastY = y;
+    var u = Math.max(0, y / unit), at = 0, active = -1, reached = 0;
+    if (u > INTRO) {
+      var r = u - INTRO, i = Math.min(N - 1, Math.floor(r / (TRAVEL + HOLD))), into = r - i * (TRAVEL + HOLD);
+      if (into < TRAVEL) {
+        var t = into / TRAVEL; t = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        at = lens[i] + (lens[i + 1] - lens[i]) * t; reached = i;
+      } else { at = lens[i + 1]; active = i; reached = i + 1; }
+      if (r >= N * (TRAVEL + HOLD)) { at = lens[N]; active = N - 1; reached = N; }
+    }
+    var p = path.getPointAtLength(at);
+    ball.setAttribute('cx', p.x); ball.setAttribute('cy', p.y);
+    path.style.strokeDashoffset = total - at;
+    world.style.transform = 'translate(-50%,' + (window.innerHeight * 0.42 - p.y) + 'px)';
+    stars.forEach(function (s, k) { s.classList.toggle('lit', k < reached); });
+    intro.classList.toggle('gone', u > INTRO * 0.5);
+    counter.textContent = reached + '/' + N;
+    counter.parentNode.classList.toggle('full', reached === N);
+    if (active !== shown) {
+      if (shown >= 0) { slots[shown].classList.remove('on'); stopVideos(slots[shown]); }
+      shown = active;
+      if (shown >= 0) { slots[shown].classList.add('on'); pop(slots[shown], shown === N - 1); startVideos(slots[shown]); }
+      root.classList.toggle('dim', shown >= 0);
+    }
+  }
+
+  // Al aparecer: cuenta los números desde cero y tira chispas.
+  function pop(slot, big) {
+    slot.querySelectorAll('.v[data-n]').forEach(function (v) {
+      if (v.dataset.done) return;
+      v.dataset.done = '1';
+      var target = parseFloat(v.dataset.n), dd = parseInt(v.dataset.d || '0', 10), pre = v.dataset.pre || '', suf = v.dataset.suf || '', t0 = performance.now();
+      (function step(now) {
+        var k = Math.min(1, (now - t0) / 1100); k = 1 - Math.pow(1 - k, 3);
+        v.textContent = pre + fmt(target * k, dd) + suf;
+        if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    });
+    var box = el('div', 'spark'), n = big ? 46 : 18;
+    for (var i = 0; i < n; i++) {
+      var s = el('i'), ang = Math.random() * Math.PI * 2, dist = (big ? 160 : 110) + Math.random() * (big ? 220 : 120);
+      s.style.setProperty('--x', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--y', Math.sin(ang) * dist + 'px');
+      s.style.setProperty('--r', Math.round(Math.random() * 360) + 'deg');
+      s.style.animationDelay = Math.random() * 120 + 'ms';
+      if (i % 3 === 1) s.className = 'b'; else if (i % 3 === 2) s.className = 'c';
+      box.appendChild(s);
+    }
+    slot.appendChild(box);
+    setTimeout(function () { box.remove(); }, 1600);
+  }
+
+  function go(i) { window.scrollTo({ top: track.offsetTop + (holdStart(i) + HOLD / 2) * unit, behavior: 'smooth' }); }
+
+  var raf = 0;
+  window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; tick(); }); }, { passive: true });
+  // En celulares la barra del navegador dispara "resize" al scrollear: solo se rearma si cambió el tamaño de verdad.
+  var rt, lastW = window.innerWidth, lastH = window.innerHeight;
+  window.addEventListener('resize', function () {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w === lastW && Math.abs(h - lastH) < lastH * 0.25) return;
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      var prog = unit ? (window.scrollY - track.offsetTop) / unit : 0;
+      lastW = window.innerWidth; lastH = window.innerHeight;
+      build();
+      window.scrollTo(0, track.offsetTop + Math.max(0, prog) * unit);
+    }, 200);
+  });
+  document.getElementById('empezar').addEventListener('click', function () { go(0); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== ' ') return;
+    if (e.target && /INPUT|TEXTAREA|BUTTON|VIDEO/.test(e.target.tagName)) return;
+    e.preventDefault();
+    var y = window.scrollY - track.offsetTop, cur = -1;
+    for (var i = 0; i < N; i++) if (y >= (holdStart(i) + HOLD / 2) * unit - 5) cur = i;
+    if (e.key === 'ArrowUp') { if (cur <= 0) window.scrollTo({ top: 0, behavior: 'smooth' }); else go(cur - 1); }
+    else go(Math.min(N - 1, cur + 1));
+  });
+  build();
+})();
