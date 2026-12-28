@@ -86,6 +86,28 @@
   }
   // Solo links a posteos o reels de Instagram.
   function okIg(u) { return typeof u === 'string' && /^https:\/\/www\.instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?$/.test(u); }
+  // Filas con barra horizontal: rankings y repartos (productos, origen de las ventas).
+  function filas(f) {
+    var box = el('div', 'box');
+    if (f.titulo) box.appendChild(el('h3', '', f.titulo));
+    var items = Array.isArray(f.items) ? f.items : [];
+    var mx = Math.max.apply(null, items.map(function (x) { return typeof x.n === 'number' ? x.n : 0; }).concat([1]));
+    var ul = el('ul', 'rows');
+    items.forEach(function (it, i) {
+      var li = el('li');
+      var top = el('div', 'rt');
+      top.appendChild(el('span', '', it.label));
+      top.appendChild(el('b', '', it.valor));
+      li.appendChild(top);
+      var bar = el('i');
+      bar.style.setProperty('--w', Math.max(2, (it.n || 0) / mx * 100) + '%');
+      bar.style.transitionDelay = (i * 0.06) + 's';
+      li.appendChild(bar);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    return box;
+  }
   function post(p, rank) {
     var w = el('div', 'pw');
     w.appendChild(tile(p, rank));
@@ -173,6 +195,11 @@
       c.appendChild(g);
     }
     if (p.barras) c.appendChild(barras(p.barras));
+    if (p.filas || p.filas2) {
+      var tw = el('div', 'two');
+      [p.filas, p.filas2].forEach(function (f) { if (f) tw.appendChild(filas(f)); });
+      c.appendChild(tw);
+    }
     if (Array.isArray(p.pasos)) {
       var ol = el('ol', 'steps');
       p.pasos.forEach(function (t, i) {

@@ -134,3 +134,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .ig:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .post.pend{background:rgba(255,255,255,.04);border:2px dashed rgba(255,255,255,.35)}
 .post .pt{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;color:var(--soft);font-size:13px;font-weight:600}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.rows .rt{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;line-height:1.3}
+.rows .rt span{color:var(--soft)}.rows .rt b{white-space:nowrap}
+.rows i{display:block;height:7px;margin-top:4px;border-radius:4px;background:var(--g);width:var(--w);transform:scaleX(0);transform-origin:left;transition:transform .8s cubic-bezier(.2,.9,.3,1)}
+.on .rows i,.static .rows i{transform:none}
