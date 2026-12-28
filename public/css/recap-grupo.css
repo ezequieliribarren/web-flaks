@@ -128,3 +128,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .bar .r{display:flex;align-items:center;gap:10px}
 .out{color:var(--soft);background:rgba(19,15,30,.72);border:1px solid var(--line);border-radius:99px;padding:7px 13px;min-height:38px;font-size:14px}
 .out:hover{color:var(--ink)}
+.pw{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ig{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:600;text-decoration:none;text-align:center;line-height:1.2}
+.ig:hover{background:var(--g);color:var(--bg);border-color:var(--g)}
+.ig:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.post.pend{background:rgba(255,255,255,.04);border:2px dashed rgba(255,255,255,.35)}
+.post .pt{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;color:var(--soft);font-size:13px;font-weight:600}

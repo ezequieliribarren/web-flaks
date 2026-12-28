@@ -84,7 +84,19 @@
     box.appendChild(meses);
     return box;
   }
+  // Solo links a posteos o reels de Instagram.
+  function okIg(u) { return typeof u === 'string' && /^https:\/\/www\.instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?$/.test(u); }
   function post(p, rank) {
+    var w = el('div', 'pw');
+    w.appendChild(tile(p, rank));
+    if (okIg(p.ig)) {
+      var a = el('a', 'ig', 'Ver en Instagram');
+      a.href = p.ig; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      w.appendChild(a);
+    }
+    return w;
+  }
+  function tile(p, rank) {
     var d = el('div', 'post');
     if (okSrc(p.video)) {
       var v = document.createElement('video');
@@ -96,6 +108,9 @@
       d.appendChild(v);
     } else if (okSrc(p.img)) {
       var im = new Image(); im.src = p.img; im.alt = p.alt || ''; im.loading = 'lazy'; d.appendChild(im);
+    } else if (p.pendiente) {
+      d.classList.add('pend');
+      d.appendChild(el('span', 'pt', p.pendiente));
     }
     if (rank) d.appendChild(el('span', 'rk', String(rank)));
     if (p.titulo || p.sub) {
