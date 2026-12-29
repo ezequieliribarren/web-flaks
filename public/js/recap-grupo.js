@@ -378,7 +378,7 @@
       fitNums(pn);
       var extra = w.querySelector('.next') ? 64 : 0;
       var room = vh - 76 - extra;
-      var h = pn.offsetHeight;
+      var h = Math.max(pn.offsetHeight, pn.scrollHeight);
       var k = h > room ? Math.max(0.4, room / h) : 1;
       pn.style.setProperty('--fit', k.toFixed(4));
     });

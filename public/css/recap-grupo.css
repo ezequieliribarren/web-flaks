@@ -215,3 +215,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(min-width:1100px) and (min-height:700px){.st .v:not(.txt){font-size:calc(clamp(34px,3.2vw,50px) * var(--nf,1))}}
 .st .v.txt{white-space:normal}
 .st{overflow:hidden}
+.anim .slot{grid-template-rows:max-content}
+.anim .slot .panel{height:auto;min-height:0}
+@media(min-width:1100px) and (min-height:700px){.anim .slot .panel{min-height:min(720px,calc(100svh - 100px))}}
