@@ -649,3 +649,11 @@ html:not(.js) .svc-tab { display: none; }
   .mfeat__shot { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
   .pcard__actions .btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* Pocas reseñas: tarjetas fijas y centradas, sin carrusel */
+.reviews--few .reviews__viewport { overflow: visible; }
+.reviews--few .reviews__track { animation: none; width: auto; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
+.reviews--few .reviews__list { flex-wrap: wrap; justify-content: center; padding-right: 0; width: 100%; }
+.reviews--few .review { flex: 1 1 22rem; max-width: 34rem; }
+.reviews--few .review { width: auto; grid-template-columns: 1fr; }
+.reviews--few .review { align-items: start; align-content: start; }

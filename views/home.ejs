@@ -211,7 +211,8 @@
 <% /* Reseñas: ocultas hasta tener las oficiales (data/site.json → showReviews: true) */ %>
 <% if (site.showReviews && reviews.length) { %>
 <!-- ===================== RESEÑAS ===================== -->
-<section class="reviews" aria-labelledby="reviews-title">
+<% const fewReviews = reviews.length <= 3; %>
+<section class="reviews<%= fewReviews ? ' reviews--few' : '' %>" aria-labelledby="reviews-title">
   <div class="container reviews__head">
     <p class="eyebrow eyebrow--ink">Clientes</p>
     <h2 class="reviews__title" id="reviews-title">Lo que dicen quienes ya trabajan con nosotros.</h2>
@@ -219,7 +220,7 @@
   </div>
   <div class="reviews__viewport" data-reviews tabindex="0" role="region" aria-label="Reseñas de clientes">
     <div class="reviews__track" data-reviews-track>
-      <% [0, 1].forEach(function (dup) { %><ul class="reviews__list" role="list"<% if (dup) { %> aria-hidden="true"<% } %>>
+      <% (fewReviews ? [0] : [0, 1]).forEach(function (dup) { %><ul class="reviews__list" role="list"<% if (dup) { %> aria-hidden="true"<% } %>>
         <% reviews.forEach(function (r) { const p = r.project; %><li class="review">
           <% if (p) { %><div class="review__shot"><%- include('partials/browser', { project: p, kind: 'hero', cls: 'review__browser', noUrl: true, sizes: '320px', altText: dup ? '' : 'Sitio de ' + p.title }) %></div><% } %>
           <div class="review__body">
