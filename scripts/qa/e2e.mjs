@@ -94,18 +94,18 @@ for (const slug of ['landing-page', 'sitio-web', 'tienda-digital', 'redes-social
   const { ctx, page, errors } = await newPage();
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(800);
-  check('carril: 3 tarjetas, una por capítulo', (await page.locator('[data-card]').count()) === 3);
+  check('carril: 4 tarjetas (una por capítulo y un destacado extra)', (await page.locator('[data-card]').count()) === 4);
   check('carril: sin panel "Ver todos"', (await page.locator('.rail__end').count()) === 0);
   const featured = await page.$$eval('[data-card] .pcard__title', (els) => els.map((e) => e.textContent.trim()));
   const listed = await page.$$eval('#todos .plist__item', (els) => els.filter((li) => getComputedStyle(li).display !== 'none').map((li) => li.querySelector('.plist__name').textContent.trim()));
   check('lista (desktop): no repite los destacados', featured.every((t) => !listed.includes(t)), featured.join(', '));
-  const target = page.locator('[data-card]').nth(2).locator('a.pcard__cta');
+  const target = page.locator('[data-card]').nth(3).locator('a.pcard__cta');
   await target.focus();
   await page.waitForTimeout(900);
   const box = await target.boundingBox();
   check('carril: foco en tarjeta la deja dentro del viewport', box && box.x >= 0 && box.x + box.width <= 1440 && box.y >= 0 && box.y <= 900, JSON.stringify(box));
   const counter = await page.textContent('[data-rail-counter]');
-  check('carril: contador "03 / 03"', counter.trim() === '03 / 03', counter);
+  check('carril: contador "04 / 04"', counter.trim() === '04 / 04', counter);
 
   const group = page.locator('[data-group]').first();
   const visibleBefore = await group.locator('.plist__item:visible').count();
