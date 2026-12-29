@@ -65,7 +65,11 @@ const topicName = (slug) => (TOPICS.find((t) => t.slug === slug) || {}).name || 
 const serviceName = topicName;
 const IMG = path.join(__dirname, '..', 'public', 'img', 'blog');
 // Portada de la guía (generada con `npm run blog:covers`). Si todavía no existe, la tarjeta usa un degradé.
-const coverOf = (p) => (fs.existsSync(path.join(IMG, `${p.slug}-600.webp`)) ? `/img/blog/${p.slug}-600.webp` : null);
+// El ?v= (fecha del archivo) hace que Cloudflare y los navegadores pidan la imagen nueva cuando se regenera.
+const coverOf = (p) => {
+  const f = path.join(IMG, `${p.slug}-600.webp`);
+  return fs.existsSync(f) ? `/img/blog/${p.slug}-600.webp?v=${Math.floor(fs.statSync(f).mtimeMs / 1000)}` : null;
+};
 const ogOf = (p, siteUrl) => (fs.existsSync(path.join(IMG, `${p.slug}.jpg`)) ? `${siteUrl}/img/blog/${p.slug}.jpg` : `${siteUrl}/img/og/home.png`);
 
 const fmtDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
