@@ -48,6 +48,12 @@ router.get('/clientes/:cliente/:recap', privateHeaders, exists, (req, res, next)
     return next(e);
   }
   // El JSON va embebido solo después de validar la sesión; "<" se escapa para que no pueda cerrar el script.
+  // La lista de deseos guardada viaja con los datos, y la página sabe a dónde mandar los cambios.
+  if (Array.isArray(data.paradas) && data.paradas.some((p) => p && p.deseos)) {
+    const notas = recaps.loadNotes(cliente, recap);
+    if (notas && Array.isArray(notas.items)) data.deseosGuardados = notas;
+    data.deseosUrl = `/clientes/${cliente}/${recap}/deseos`;
+  }
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   // Plantilla de logros (tarjetas) si los datos traen "logros", de grupo (paneles por parada) si traen "paradas";
   // si no, la plantilla detallada.
@@ -68,6 +74,38 @@ router.post(
     const s = recaps.newSession(cliente);
     res.append('Set-Cookie', recaps.cookieHeader(recaps.cookieName(cliente), s.value, { maxAgeSec: s.maxAgeSec, path: `/clientes/${cliente}`, secure: secure(req) }));
     res.redirect(303, req.originalUrl.split('?')[0]);
+  }
+);
+
+// Guardar la lista de deseos: solo con sesión válida de ese cliente y desde el mismo sitio.
+const deseosLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
+function sameOrigin(req) {
+  const o = req.get('origin');
+  if (!o) return req.get('sec-fetch-site') === 'same-origin';
+  try { return new URL(o).host === req.get('host'); } catch { return false; }
+}
+router.post(
+  '/clientes/:cliente/:recap/deseos',
+  privateHeaders,
+  exists,
+  deseosLimiter,
+  express.json({ limit: '8kb' }),
+  (req, res) => {
+    const { cliente, recap } = req.params;
+    if (!recaps.validSession(cliente, recaps.readCookie(req, recaps.cookieName(cliente)))) return res.status(401).json({ ok: false });
+    if (!sameOrigin(req)) return res.status(403).json({ ok: false });
+    const raw = req.body && Array.isArray(req.body.items) ? req.body.items : null;
+    if (!raw || raw.length > 40) return res.status(400).json({ ok: false });
+    const items = raw
+      .map((it) => ({ t: String((it && it.t) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 160), ok: !!(it && it.ok) }))
+      .filter((it) => it.t);
+    const at = new Date().toISOString();
+    try {
+      recaps.saveNotes(cliente, recap, { items, at });
+    } catch (e) {
+      return res.status(500).json({ ok: false });
+    }
+    res.json({ ok: true, at });
   }
 );
 

@@ -225,7 +225,87 @@
     }
     return c;
   }
+  // Lista de deseos en una hoja de carpeta: se escribe, se tilda y se guarda.
+  // En flaks.com.ar se guarda en el servidor (la ven todos los que entran con la contraseña);
+  // si la página no tiene a dónde mandarla, queda guardada en este navegador.
+  function deseos(p) {
+    var c = el('section', 'panel deseos-p');
+    c.setAttribute('aria-label', p.titulo || 'Lista de deseos');
+    var hoja = el('div', 'hoja');
+    if (p.titulo) hoja.appendChild(el('h2', '', p.titulo));
+    if (p.bajada) hoja.appendChild(el('p', 'hb', p.bajada));
+    var KEY = 'recap-deseos:' + location.pathname;
+    var url = typeof data.deseosUrl === 'string' && /^\/clientes\/[a-z0-9-]+\/[a-z0-9-]+\/deseos$/.test(data.deseosUrl) ? data.deseosUrl : null;
+    var saved = data.deseosGuardados && Array.isArray(data.deseosGuardados.items) ? data.deseosGuardados.items : null;
+    if (!url && !saved) { try { var ls = JSON.parse(localStorage.getItem(KEY) || 'null'); if (ls && Array.isArray(ls.items)) saved = ls.items; } catch (e) {} }
+    var items = (saved || (p.items || []).map(function (t) { return { t: t, ok: false }; })).slice(0, 40);
+    var ul = el('ul', 'lineas');
+    var status = el('p', 'est', '');
+    var dirty = false;
+    function mark() { dirty = true; status.textContent = 'Hay cambios sin guardar'; status.className = 'est warn'; }
+    function row(it) {
+      var li = el('li');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!it.ok; cb.setAttribute('aria-label', 'Cumplido');
+      var tx = document.createElement('input');
+      tx.type = 'text'; tx.value = it.t || ''; tx.maxLength = 160; tx.className = 'tx'; tx.setAttribute('aria-label', 'Deseo');
+      var rm = el('button', 'rm', '×'); rm.type = 'button'; rm.setAttribute('aria-label', 'Borrar este deseo');
+      function sync() { li.classList.toggle('ok', cb.checked); }
+      cb.addEventListener('change', function () { sync(); mark(); });
+      tx.addEventListener('input', mark);
+      rm.addEventListener('click', function () { li.remove(); mark(); });
+      li.appendChild(cb); li.appendChild(tx); li.appendChild(rm);
+      sync();
+      return li;
+    }
+    items.forEach(function (it) { ul.appendChild(row(it)); });
+    hoja.appendChild(ul);
+    var nuevo = document.createElement('input');
+    nuevo.type = 'text'; nuevo.maxLength = 160; nuevo.className = 'nuevo';
+    nuevo.placeholder = 'Escribí un deseo nuevo y apretá Enter';
+    nuevo.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var t = nuevo.value.trim();
+      if (!t || ul.children.length >= 40) return;
+      ul.appendChild(row({ t: t, ok: false }));
+      nuevo.value = '';
+      mark();
+    });
+    hoja.appendChild(nuevo);
+    var bar = el('div', 'hbar');
+    var save = el('button', 'guardar', 'Guardar lista'); save.type = 'button';
+    save.addEventListener('click', function () {
+      var list = [];
+      ul.querySelectorAll('li').forEach(function (li) {
+        var t = li.querySelector('.tx').value.trim();
+        if (t) list.push({ t: t, ok: li.querySelector('input[type=checkbox]').checked });
+      });
+      save.disabled = true; status.textContent = 'Guardando…'; status.className = 'est';
+      function done(ok, msg) { save.disabled = false; status.textContent = msg; status.className = 'est' + (ok ? ' ok' : ' warn'); if (ok) dirty = false; }
+      if (!url) {
+        try { localStorage.setItem(KEY, JSON.stringify({ items: list, at: new Date().toISOString() })); done(true, 'Guardada en este navegador'); }
+        catch (e) { done(false, 'No se pudo guardar en este navegador'); }
+        return;
+      }
+      fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: list }) })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function () { done(true, 'Guardada. La ven todos los que entran al recap.'); })
+        .catch(function (st) { done(false, st === 401 ? 'La sesión venció: volvé a entrar con la contraseña y guardá de nuevo.' : 'No se pudo guardar. Probá de nuevo en un rato.'); });
+    });
+    bar.appendChild(save);
+    bar.appendChild(status);
+    hoja.appendChild(bar);
+    if (data.deseosGuardados && data.deseosGuardados.at) {
+      var d = new Date(data.deseosGuardados.at);
+      if (!isNaN(d)) { status.textContent = 'Última vez guardada: ' + d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); }
+    }
+    window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+    c.appendChild(hoja);
+    return c;
+  }
   function panel(p) {
+    if (p.deseos) return deseos(p);
     if (p.gracias) return gracias(p);
     var c = el('section', 'panel');
     c.setAttribute('aria-label', p.titulo || '');
