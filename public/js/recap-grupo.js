@@ -418,7 +418,8 @@
   var N = paradas.length;
 
   // Sin animaciones: lista simple de paneles, con los videos con controles.
-  if (reduce || !('IntersectionObserver' in window) || !N) {
+  // La animación corre siempre, también con "reducir movimiento" activado en el equipo: ahí solo se sacan las chispas.
+  if (!('IntersectionObserver' in window) || !N) {
     document.documentElement.classList.add('static');
     var list = document.getElementById('lista');
     paradas.forEach(function (p) { var c = panel(p); c.classList.add('on'); list.appendChild(c); });
@@ -548,6 +549,7 @@
         if (k < 1) requestAnimationFrame(step);
       })(t0);
     });
+    if (reduce) return;
     var box = el('div', 'spark'), n = big ? 46 : 18;
     for (var i = 0; i < n; i++) {
       var s = el('i'), ang = Math.random() * Math.PI * 2, dist = (big ? 160 : 110) + Math.random() * (big ? 220 : 120);
