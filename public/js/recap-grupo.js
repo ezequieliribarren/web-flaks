@@ -86,6 +86,25 @@
   }
   // Solo links a posteos o reels de Instagram.
   function okIg(u) { return typeof u === 'string' && /^https:\/\/www\.instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?$/.test(u); }
+  // Tarjetas por mes: lo vendido, la pauta de ese mes y las campañas que la formaron.
+  function meses(list) {
+    var g = el('div', 'meses');
+    list.forEach(function (m, i) {
+      var c = el('div', 'mes' + (m.destacado ? ' top' : ''));
+      c.style.transitionDelay = (0.15 + i * 0.08) + 's';
+      if (m.destacado) c.appendChild(el('span', 'tag g', m.destacado));
+      c.appendChild(el('p', 'mn', m.mes));
+      c.appendChild(el('p', 'mv', m.ventas));
+      c.appendChild(el('p', 'mp', m.pauta));
+      if (Array.isArray(m.campanas)) {
+        var ul = el('ul', 'camp');
+        m.campanas.forEach(function (t) { ul.appendChild(el('li', '', t)); });
+        c.appendChild(ul);
+      }
+      g.appendChild(c);
+    });
+    return g;
+  }
   // Filas con barra horizontal: rankings y repartos (productos, origen de las ventas).
   function filas(f) {
     var box = el('div', 'box');
@@ -194,6 +213,7 @@
       p.posts.items.forEach(function (it, i) { g.appendChild(post(it, i + 1)); });
       c.appendChild(g);
     }
+    if (Array.isArray(p.meses)) c.appendChild(meses(p.meses));
     if (p.barras) c.appendChild(barras(p.barras));
     if (p.filas || p.filas2) {
       var tw = el('div', 'two');
