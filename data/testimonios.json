@@ -1,0 +1,32 @@
+[
+  {
+    "project": "lusqtoff-tigre",
+    "author": "Lusqtoff Tigre",
+    "role": "Tienda de herramientas",
+    "verified": false,
+    "messages": [
+      { "from": "client", "text": "TEXTO DE EJEMPLO. Ahora los clientes encuentran todo en dos clics y nos escriben menos para preguntar.", "time": "15:12" },
+      { "from": "flaks", "text": "¡Qué bueno! Cualquier ajuste nos escribís por acá.", "time": "15:14" }
+    ]
+  },
+  {
+    "project": "facundo-arlettaz",
+    "author": "Lic. Facundo Arlettaz",
+    "role": "Fonoaudiología",
+    "verified": false,
+    "messages": [
+      { "from": "client", "text": "TEXTO DE EJEMPLO. Los pacientes llegan sabiendo qué estudio necesitan y piden el turno directo por WhatsApp.", "time": "10:41" },
+      { "from": "flaks", "text": "Genial, eso era el objetivo 🙌", "time": "10:43" }
+    ]
+  },
+  {
+    "project": "tobyco",
+    "author": "Tobyco Constructora",
+    "role": "Construcción y arquitectura",
+    "verified": false,
+    "messages": [
+      { "from": "client", "text": "TEXTO DE EJEMPLO. Cada servicio tiene su página. Mandamos el link y el sitio explica solo lo que hacemos.", "time": "18:05" },
+      { "from": "flaks", "text": "Perfecto, a seguir sumando obras.", "time": "18:07" }
+    ]
+  }
+]

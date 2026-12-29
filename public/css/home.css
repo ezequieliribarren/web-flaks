@@ -618,3 +618,34 @@ html:not(.js) .svc-tab { display: none; }
   .svc__grid { gap: 0.75rem; }
   .svc__num { font-size: clamp(4.5rem, 26vw, 7rem); }
 }
+
+/* ---------- Proyectos: botón de WhatsApp, testimonios con estética de chat y destacados en móvil ---------- */
+.pcard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.25rem; }
+.pcard__actions .pcard__cta { justify-self: auto; }
+
+.wa-chat { margin: 0.25rem 0 0; max-width: 34rem; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.08); background: #0b141a; }
+.wa-chat__head { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem; background: #1f2c34; }
+.wa-chat__avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #25d366; color: #0b141a; font-weight: 800; font-size: 0.9rem; }
+.wa-chat__who { display: grid; line-height: 1.2; min-width: 0; }
+.wa-chat__who strong { font-size: 0.85rem; color: #e9edef; font-weight: 700; }
+.wa-chat__who span { font-size: 0.72rem; color: #8696a0; }
+.wa-chat__badge { margin-left: auto; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #0b141a; background: #ffd166; padding: 0.15rem 0.45rem; border-radius: 99px; }
+.wa-chat__body { display: grid; gap: 0.35rem; padding: 0.8rem; background: #0b141a; background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px); background-size: 14px 14px; }
+.wa-msg { margin: 0; max-width: 88%; padding: 0.4rem 0.6rem 0.3rem; border-radius: 10px; font-size: 0.875rem; line-height: 1.4; color: #e9edef; display: grid; }
+.wa-msg--in { justify-self: start; background: #202c33; border-top-left-radius: 2px; }
+.wa-msg--out { justify-self: end; background: #005c4b; border-top-right-radius: 2px; }
+.wa-msg__meta { justify-self: end; display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.65rem; color: rgba(233, 237, 239, 0.6); }
+.wa-msg--out .wa-msg__meta svg { width: 14px; height: 9px; color: #53bdeb; }
+.wa-chat__shot { display: block; width: 100%; height: auto; max-height: 22rem; object-fit: cover; object-position: top; }
+
+.all__cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: clamp(2rem, 4vw, 3rem); padding: 1.25rem 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.03); }
+.all__cta p { margin: 0; font-weight: 800; font-size: var(--fs-md); letter-spacing: -0.02em; }
+
+.mfeat { display: none; }
+@media (max-width: 899px) {
+  .mfeat { display: grid; gap: 1.25rem; padding-bottom: 1rem; }
+  .mfeat__card { padding: 1rem; gap: 1rem; }
+  .mfeat__card .pcard__title { font-size: clamp(1.7rem, 7vw, 2.2rem); }
+  .mfeat__shot { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+  .pcard__actions .btn { flex: 1 1 100%; justify-content: center; }
+}
