@@ -1,0 +1,17 @@
+<%
+  // Testimonio de un cliente con estética de WhatsApp: burbujas armadas con texto, o una captura real (t.image).
+  // Param: t (de data/testimonios.json). Los verified:false son de ejemplo y solo se ven en desarrollo.
+%><figure class="wa-chat<%= t.verified ? '' : ' wa-chat--demo' %>">
+  <figcaption class="wa-chat__head">
+    <span class="wa-chat__avatar" aria-hidden="true"><%= t.author.replace(/^(Lic\.|Equipo)\s+/, '').charAt(0) %></span>
+    <span class="wa-chat__who"><strong><%= t.author %></strong><span><%= t.role %> · mensaje de un cliente</span></span>
+    <% if (!t.verified) { %><span class="wa-chat__badge">Ejemplo</span><% } %>
+  </figcaption>
+  <% if (t.image) { %>
+  <img class="wa-chat__shot" src="<%= asset(t.image) %>" alt="Captura de WhatsApp: <%= t.author %> opina sobre su sitio" width="<%= t.w || 600 %>" height="<%= t.h || 800 %>" loading="lazy" decoding="async">
+  <% } else { %>
+  <div class="wa-chat__body">
+    <% t.messages.forEach(function (m) { %><p class="wa-msg wa-msg--<%= m.from === 'flaks' ? 'out' : 'in' %>"><span class="wa-msg__text"><%= m.text %></span><span class="wa-msg__meta"><%= m.time %><% if (m.from === 'flaks') { %><svg viewBox="0 0 18 11" aria-hidden="true"><path d="M1 6l3 3 6-8M7 9l1 1 7-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><% } %></span></p><% }) %>
+  </div>
+  <% } %>
+</figure>

@@ -138,7 +138,11 @@
               <ul class="checks">
                 <% p.bullets.forEach(function (b) { %><li><%- include('partials/icon', { name: 'check' }) %><span><%= b %></span></li><% }) %>
               </ul>
-              <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
+              <% if (testimonials[p.slug]) { %><%- include('partials/wa-chat', { t: testimonials[p.slug] }) %><% } %>
+              <div class="pcard__actions">
+                <a class="btn btn--primary btn--sm" href="<%= wa('Hola FLAKS! Quiero una web como la de ' + p.title + '.') %>" target="_blank" rel="noopener" data-wa="portfolio-<%= p.slug %>" data-portfolio="<%= p.slug %>" data-portfolio-action="quiero_una_asi"><%- include('partials/icon', { name: 'whatsapp' }) %>Quiero una web así<span class="sr-only"> (como <%= p.title %>, abre WhatsApp en una pestaña nueva)</span></a>
+                <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
+              </div>
             </div>
             <div class="pcard__media" data-parallax-group>
               <%- include('partials/browser', { project: p, kind: 'hero', cls: 'pcard__main', sizes: '(min-width: 900px) 42vw, 80vw' }) %>
@@ -154,6 +158,25 @@
       <div class="rail__progress" aria-hidden="true"><span data-rail-progress></span></div>
       <p class="rail__counter"><span class="sr-only">Proyecto </span><span data-rail-counter data-total="<%= railTotal %>" aria-live="polite" aria-atomic="true">01 / <%= railTotal %></span></p>
     </div>
+  </div>
+
+  <%# Móvil: el carril lateral no se usa; los destacados se apilan como tarjetas %>
+  <div class="container mfeat" aria-label="Proyectos destacados">
+    <% chapters.forEach(function (c) { c.featured.forEach(function (p) { %>
+    <article class="pcard mfeat__card" aria-labelledby="mf-<%= p.slug %>">
+      <%- include('partials/browser', { project: p, kind: 'hero', cls: 'mfeat__shot', sizes: '92vw' }) %>
+      <div class="pcard__info">
+        <div class="pcard__meta"><span class="pill"><%= p.category %></span></div>
+        <h4 class="pcard__title" id="mf-<%= p.slug %>"><%= p.title %></h4>
+        <p class="pcard__tagline"><%= p.tagline %></p>
+        <% if (testimonials[p.slug]) { %><%- include('partials/wa-chat', { t: testimonials[p.slug] }) %><% } %>
+        <div class="pcard__actions">
+          <a class="btn btn--primary btn--sm" href="<%= wa('Hola FLAKS! Quiero una web como la de ' + p.title + '.') %>" target="_blank" rel="noopener" data-wa="portfolio-<%= p.slug %>-m" data-portfolio="<%= p.slug %>" data-portfolio-action="quiero_una_asi"><%- include('partials/icon', { name: 'whatsapp' }) %>Quiero una web así<span class="sr-only"> (como <%= p.title %>, abre WhatsApp en una pestaña nueva)</span></a>
+          <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
+        </div>
+      </div>
+    </article>
+    <% }) }) %>
   </div>
 
   <div class="container all" id="todos">
@@ -176,6 +199,10 @@
         <% } %>
       </section>
       <% }) %>
+    </div>
+    <div class="all__cta">
+      <p>¿Querés que tu negocio tenga un sitio así?</p>
+      <a class="btn btn--primary" href="<%= wa('Hola FLAKS! Vi los proyectos y quiero una web así para mi negocio.') %>" target="_blank" rel="noopener" data-wa="portfolio-lista"><%- include('partials/icon', { name: 'whatsapp' }) %>Quiero una web así<span class="sr-only"> (abre WhatsApp en una pestaña nueva)</span></a>
     </div>
     <div class="plist__preview" aria-hidden="true" data-plist-preview><img alt="" width="800" height="500" decoding="async"></div>
   </div>

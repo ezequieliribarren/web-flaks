@@ -1,5 +1,5 @@
 const express = require('express');
-const { site, services, faq, projects, chapters, reviews, social, projectsForPage } = require('../lib/content');
+const { site, services, faq, projects, chapters, reviews, testimonials, social, projectsForPage } = require('../lib/content');
 const seo = require('../lib/seo');
 const markdown = require('../lib/markdown');
 
@@ -32,6 +32,7 @@ router.get('/', (req, res) => {
     projects,
     chapters,
     reviews,
+    testimonials,
     styles: ['/css/home.css'],
     scripts: ['/vendor/gsap.min.js', '/vendor/ScrollTrigger.min.js', '/vendor/lenis.min.js', '/js/home.js'],
     jsonLd: [seo.organization(siteUrl, whatsapp), seo.website(siteUrl)],
