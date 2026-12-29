@@ -214,3 +214,4 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(min-width:900px){.grid{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}}
 @media(min-width:1100px) and (min-height:700px){.st .v:not(.txt){font-size:calc(clamp(34px,3.2vw,50px) * var(--nf,1))}}
 .st .v.txt{white-space:normal}
+.st{overflow:hidden}
