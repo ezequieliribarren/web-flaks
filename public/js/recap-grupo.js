@@ -58,6 +58,9 @@
   }
   function stats(list) {
     var g = el('div', 'grid');
+    var n = (list || []).length;
+    // Hasta 5 tarjetas van en una fila; con más, se reparten en dos filas parejas.
+    g.style.setProperty('--cols', n <= 5 ? n : Math.ceil(n / 2));
     (list || []).forEach(function (s) { g.appendChild(stat(s)); });
     return g;
   }
@@ -310,6 +313,15 @@
     return c;
   }
 
+  // Los números de las tarjetas van en una sola línea: si alguno no entra, se achican todos los del panel por igual.
+  function fitNums(pn) {
+    pn.style.setProperty('--nf', 1);
+    var k = 1;
+    pn.querySelectorAll('.st .v:not(.txt)').forEach(function (v) {
+      if (v.scrollWidth > v.clientWidth + 1) k = Math.min(k, v.clientWidth / v.scrollWidth);
+    });
+    if (k < 1) pn.style.setProperty('--nf', Math.max(0.5, k * 0.97).toFixed(3));
+  }
   function startVideos(root) {
     root.querySelectorAll('video').forEach(function (v) {
       if (!v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src;
@@ -325,6 +337,7 @@
     document.documentElement.classList.add('static');
     var list = document.getElementById('lista');
     paradas.forEach(function (p) { var c = panel(p); c.classList.add('on'); list.appendChild(c); });
+    list.querySelectorAll('.panel').forEach(fitNums);
     list.querySelectorAll('video').forEach(function (v) { v.src = v.dataset.src; v.controls = true; v.loop = false; });
     document.getElementById('cuenta').textContent = N + '/' + N;
     return;
@@ -357,6 +370,7 @@
     slots.forEach(function (w) {
       var pn = w.querySelector('.panel');
       if (!pn) return;
+      fitNums(pn);
       var extra = w.querySelector('.next') ? 64 : 0;
       var room = vh - 76 - extra;
       var h = pn.offsetHeight;

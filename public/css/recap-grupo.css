@@ -208,3 +208,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .leg span{font-size:13px;color:var(--soft)}
 .st .v.txt{font-size:clamp(20px,2.4vw,30px);color:var(--ink)}
 @media(min-width:1100px) and (min-height:700px){.ring{width:210px}.ring .mid b{font-size:38px}.leg b{font-size:30px}.leg span{font-size:15px}.rows.c2 .rt{font-size:15px}.st .v.txt{font-size:clamp(26px,2.2vw,36px)}}
+
+.st .v{white-space:nowrap}
+.st .v:not(.txt){font-size:calc(clamp(24px,3.6vw,36px) * var(--nf,1))}
+@media(min-width:900px){.grid{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr))}}
+@media(min-width:1100px) and (min-height:700px){.st .v:not(.txt){font-size:calc(clamp(34px,3.2vw,50px) * var(--nf,1))}}
+.st .v.txt{white-space:normal}
