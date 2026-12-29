@@ -218,3 +218,14 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .anim .slot{grid-template-rows:max-content}
 .anim .slot .panel{height:auto;min-height:0}
 @media(min-width:1100px) and (min-height:700px){.anim .slot .panel{min-height:min(720px,calc(100svh - 100px))}}
+@media(min-width:1100px) and (min-height:700px){
+  .panel h2{font-size:clamp(32px,2.9vw,46px)}
+  .lead{font-size:16.5px}
+  .st .v:not(.txt){font-size:calc(clamp(28px,2.6vw,42px) * var(--nf,1))}
+  .st .v.txt{font-size:clamp(22px,1.9vw,30px)}
+  .st p{font-size:14px}
+  .ph .chip{height:64px}.ph .chip img{height:34px}
+  .bars{height:150px}.bars.tall{height:180px}.bars b{font-size:12px}
+  .mes .mv{font-size:clamp(24px,2.4vw,34px)}
+  .leg b{font-size:26px}.ring{width:190px}.ring .mid b{font-size:34px}
+}
