@@ -163,7 +163,23 @@
     return d;
   }
 
+  // Cierre de agradecimiento con el logo de la agencia (el mismo de la barra de arriba).
+  function gracias(p) {
+    var c = el('section', 'panel gracias');
+    c.setAttribute('aria-label', p.titulo || '');
+    var logo = document.querySelector('.bar .logo');
+    if (logo) { var i = new Image(); i.src = logo.getAttribute('src'); i.alt = logo.alt; i.className = 'glogo'; c.appendChild(i); }
+    if (p.titulo) c.appendChild(el('h2', '', p.titulo));
+    if (p.bajada) c.appendChild(el('p', 'lead', p.bajada));
+    if (Array.isArray(data.marcas)) {
+      var b = el('div', 'brands');
+      data.marcas.forEach(function (m) { b.appendChild(chip(m)); });
+      c.appendChild(b);
+    }
+    return c;
+  }
   function panel(p) {
+    if (p.gracias) return gracias(p);
     var c = el('section', 'panel');
     c.setAttribute('aria-label', p.titulo || '');
     if (p.logo) {
@@ -190,7 +206,12 @@
       var lg = el('div', 'logos');
       p.logos.forEach(function (l, i) {
         if (i) lg.appendChild(el('span', 'plus', '+'));
-        lg.appendChild(okSrc(l.src) ? chip(l) : el('div', 'lph', l.alt || ''));
+        if (okSrc(l.src)) {
+          var lc = el('div', 'lph');
+          var im = new Image(); im.src = l.src; im.alt = ''; lc.appendChild(im);
+          lc.appendChild(el('span', '', l.alt || ''));
+          lg.appendChild(lc);
+        } else lg.appendChild(el('div', 'lph', l.alt || ''));
       });
       c.appendChild(lg);
     }
@@ -210,7 +231,9 @@
       var g = el('div', 'posts');
       g.style.setProperty('--c', p.posts.items.length);
       if (p.posts.ancho) g.style.maxWidth = p.posts.ancho + 'px';
-      p.posts.items.forEach(function (it, i) { g.appendChild(post(it, i + 1)); });
+      // Un posteo sin imagen ni video todavía no se muestra: la página no deja huecos.
+      p.posts.items.filter(function (it) { return okSrc(it.video) || okSrc(it.img); })
+        .forEach(function (it, i) { g.appendChild(post(it, i + 1)); });
       c.appendChild(g);
     }
     if (Array.isArray(p.meses)) c.appendChild(meses(p.meses));
