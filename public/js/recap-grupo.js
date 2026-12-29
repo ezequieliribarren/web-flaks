@@ -284,7 +284,12 @@
       c.appendChild(g);
     }
     if (Array.isArray(p.meses)) c.appendChild(meses(p.meses));
-    if (p.barras) c.appendChild(barras(p.barras));
+    if (p.barras && p.barras2) {
+      var bw = el('div', 'two');
+      bw.appendChild(barras(p.barras));
+      bw.appendChild(barras(p.barras2));
+      c.appendChild(bw);
+    } else if (p.barras) c.appendChild(barras(p.barras));
     if (p.filas || p.filas2) {
       var tw = el('div', 'two');
       [p.filas, p.filas2].forEach(function (f) { if (f) tw.appendChild(filas(f)); });
