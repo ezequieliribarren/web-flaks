@@ -7,6 +7,11 @@
       <p class="rs-badge"><span aria-hidden="true">✳</span> <%= serviceName(post.service) %></p>
       <h1 class="blog-title"><%= post.title %></h1>
       <p class="blog-byline">Por el equipo de FLAKS · Actualizado el <time datetime="<%= post.updated %>"><%= fmtDate(post.updated) %></time> · <%= post.readMinutes %> min de lectura</p>
+      <div class="blog-actions" aria-label="Guardar o compartir esta guía">
+        <a class="blog-act" href="https://api.whatsapp.com/send?text=<%= encodeURIComponent(post.title + ' ' + pageUrl) %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'whatsapp' }) %>Compartir<span class="sr-only"> por WhatsApp (abre en una pestaña nueva)</span></a>
+        <button type="button" class="blog-act" data-copy="<%= pageUrl %>" hidden><%- include('partials/icon', { name: 'external' }) %><span>Copiar enlace</span></button>
+        <button type="button" class="blog-act" data-print hidden><%- include('partials/icon', { name: 'arrow-down' }) %>Guardar en PDF</button>
+      </div>
     </header>
 
     <aside class="blog-answer" aria-labelledby="answer-title">
@@ -43,9 +48,9 @@
         <% }) %>
       </section>
       <% if (i === 1) { %>
-      <aside class="blog-cta-inline" aria-label="Consulta">
+      <aside class="blog-nudge" aria-label="Consulta">
         <p><strong><%= post.ctaTitle || '¿Querés que lo hagamos por vos?' %></strong> <%= post.ctaLine || 'Contanos tu caso y te respondemos en el día.' %></p>
-        <a class="rs-btn rs-btn--primary" href="<%= wa(waTextMid) %>" target="_blank" rel="noopener" data-wa="blog-<%= post.slug %>-mid"><%- include('partials/icon', { name: 'whatsapp' }) %>Consultar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span></a>
+        <a class="blog-nudge__link" href="<%= wa(waTextMid) %>" target="_blank" rel="noopener" data-wa="blog-<%= post.slug %>-mid">Escribinos por WhatsApp<%- include('partials/icon', { name: 'arrow' }) %><span class="sr-only"> (abre en una pestaña nueva)</span></a>
       </aside>
       <% } %>
       <% }) %>
@@ -71,11 +76,13 @@
     </div>
 
     <aside class="blog-final" aria-labelledby="final-t">
-      <h2 id="final-t"><%= post.finalTitle || '¿Hablamos de tu proyecto?' %></h2>
-      <p><%= post.finalText || 'Te contamos qué conviene para tu caso, cuánto lleva y cómo lo medimos. Sin compromiso.' %></p>
+      <div>
+        <h2 id="final-t"><%= post.finalTitle || '¿Hablamos de tu proyecto?' %></h2>
+        <p><%= post.finalText || 'Te contamos qué conviene para tu caso, cuánto lleva y cómo lo medimos. Sin compromiso.' %></p>
+      </div>
       <div class="blog-final__actions">
-        <a class="rs-btn rs-btn--primary rs-btn--lg" href="<%= wa(waTextMid) %>" target="_blank" rel="noopener" data-wa="blog-<%= post.slug %>-end"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span></a>
-        <% if (svc) { %><a class="rs-btn rs-btn--ghost" href="/<%= svc.slug %>">Ver el servicio de <%= svc.name.toLowerCase() %></a><% } %>
+        <a class="rs-btn rs-btn--primary" href="<%= wa(waTextMid) %>" target="_blank" rel="noopener" data-wa="blog-<%= post.slug %>-end"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span></a>
+        <% if (svc) { %><a class="blog-final__more" href="/<%= svc.slug %>">Ver el servicio de <%= svc.name.toLowerCase() %><%- include('partials/icon', { name: 'arrow' }) %></a><% } %>
       </div>
     </aside>
 
@@ -83,8 +90,19 @@
     <section class="blog-related" aria-labelledby="rel-t">
       <h2 id="rel-t">Seguí leyendo</h2>
       <ul class="blog-cards blog-cards--sm" role="list">
-        <% related.forEach(function (p) { %><li><a class="blog-card" href="/blog/<%= p.slug %>"><span class="blog-card__meta"><span class="blog-tag"><%= serviceName(p.service) %></span></span><span class="blog-card__title"><%= p.title %></span></a></li><% }) %>
+        <% related.forEach(function (p) { var cover = coverOf(p); %><li>
+          <a class="blog-card" href="/blog/<%= p.slug %>">
+            <span class="blog-card__img<%= cover ? '' : ' blog-card__img--ph' %>">
+              <% if (cover) { %><img src="<%= cover %>" alt="" width="600" height="315" loading="lazy" decoding="async"><% } else { %><span><%= serviceName(p.service) %></span><% } %>
+            </span>
+            <span class="blog-card__body">
+              <span class="blog-card__meta"><span class="blog-tag"><%= serviceName(p.service) %></span><span><%= p.readMinutes %> min</span></span>
+              <span class="blog-card__title"><%= p.title %></span>
+            </span>
+          </a>
+        </li><% }) %>
       </ul>
+      <p class="blog-related__all"><a href="/blog<%= sameTopic > 1 ? '?tema=' + post.service : '' %>"><%= sameTopic > 1 ? 'Ver todas las guías de ' + serviceName(post.service).toLowerCase() : 'Ver todas las guías' %><%- include('partials/icon', { name: 'arrow' }) %></a></p>
     </section>
     <% } %>
   </div>
