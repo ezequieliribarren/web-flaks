@@ -1,5 +1,7 @@
 // Genera la portada de cada guía del blog (data/blog/*.json) con el mismo estilo de las imágenes OG.
-// Uso: npm run blog:covers            (todas)        |  node scripts/blog-covers.mjs <slug> ...   (solo algunas)
+// Uso: npm run blog:covers                         (todas, estilo gráfico)
+//      node scripts/blog-covers.mjs <slug> ...      (solo algunas)
+//      node scripts/blog-covers.mjs --estilo=ilustraciones   (versión anterior: fondo oscuro con ilustración)
 // Salida: public/img/blog/<slug>.jpg (1200×630 CON título, para compartir en redes/OG)
 //         y <slug>-600.webp (tarjetas del blog: ilustración SIN texto, porque el título ya está en la tarjeta).
 // Opcional en el JSON de la guía: "cover": { "title": "Texto más corto", "accent": "palabras en verde",
@@ -72,7 +74,7 @@ const SCENES = {
   'google-ads-para-pymes': { scene: 'ads' },
   'landing-page-o-instagram-para-vender': { scene: 'versus', pair: ['phone', 'browser'] },
   'landing-page-o-sitio-web': { scene: 'versus', pair: ['browser', 'site'] },
-  'landing-page-para-google-ads': { scene: 'landing', chip: 'Anuncio' },
+  'landing-page-para-google-ads': { scene: 'landingads' },
   'que-es-una-landing-page': { scene: 'landing' },
   'seo-basico-sitio-web-checklist': { scene: 'search' },
   'tienda-nube-o-woocommerce': { scene: 'cart' },
@@ -168,8 +170,91 @@ ${scene(o.scene, o)}${chip}${badge}
 </svg></body></html>`;
 };
 
+// ---------- Estilo gráfico: fondo de color + patrón + maquetas inclinadas + sticker ----------
+const COLORS = { violet: '#6D4DF5', sky: '#BFE8FF', yellow: '#FFE36B', pink: '#FF8AD8', green: '#00FF7F', lilac: '#D9CCFF', ink: '#150F2E' };
+// Fondo, patrón y color del sticker según la escena.
+const LOOK = {
+  landing: { bg: COLORS.violet, pat: 'rays', pc: '#9C86FF', st: COLORS.green },
+  landingads: { bg: COLORS.green, pat: 'rays', pc: '#00D96A', st: COLORS.violet },
+  site: { bg: COLORS.sky, pat: 'arcs', pc: COLORS.green, st: COLORS.violet },
+  cart: { bg: COLORS.yellow, pat: 'stripes', pc: '#FFC62E', st: COLORS.violet },
+  social: { bg: COLORS.pink, pat: 'rays', pc: '#FFE36B', st: COLORS.green },
+  ads: { bg: COLORS.green, pat: 'arcs', pc: COLORS.ink, st: COLORS.violet },
+  chat: { bg: COLORS.lilac, pat: 'arcs', pc: COLORS.violet, st: COLORS.green },
+  bot: { bg: COLORS.ink, pat: 'rays', pc: '#2c2250', st: COLORS.green },
+  checklist: { bg: COLORS.yellow, pat: 'arcs', pc: COLORS.violet, st: COLORS.green },
+  search: { bg: COLORS.sky, pat: 'rays', pc: '#FFFFFF', st: COLORS.violet },
+  people: { bg: COLORS.pink, pat: 'stripes', pc: '#FF6FCB', st: COLORS.yellow },
+  versus: { bg: COLORS.lilac, pat: 'rays', pc: '#FFFFFF', st: COLORS.green },
+};
+const patRays = (cx, cy, color, n = 16) => Array.from({ length: n }, (_, k) => {
+  const a0 = (k / n) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / n / 2, R = 1800;
+  return `<path d="M${cx} ${cy}L${(cx + Math.cos(a0) * R).toFixed(0)} ${(cy + Math.sin(a0) * R).toFixed(0)}L${(cx + Math.cos(a1) * R).toFixed(0)} ${(cy + Math.sin(a1) * R).toFixed(0)}z" fill="${color}" opacity=".55"/>`;
+}).join('');
+const patArcs = (cx, cy, color) => Array.from({ length: 18 }, (_, k) => {
+  const a = -110 + k * 15;
+  return `<rect x="-26" y="-360" width="52" height="130" rx="18" fill="none" stroke="${color}" stroke-width="13" transform="translate(${cx} ${cy}) rotate(${a})"/>`;
+}).join('');
+const patStripes = (color) => Array.from({ length: 12 }, (_, k) => `<rect x="${-400 + k * 150}" y="-100" width="60" height="900" fill="${color}" opacity=".7" transform="rotate(24 600 315)"/>`).join('');
+const rot = (g, cx, cy, sc, deg, extra = '') => `<g transform="translate(${cx} ${cy}) rotate(${deg}) translate(${-(G[g].w * sc) / 2} ${-(G[g].h * sc) / 2}) scale(${sc})" ${extra}>${G[g].svg}</g>`;
+const ICON = {
+  heart: `<path d="M0 22C-26 2-34-8-34-20a16 16 0 0 1 34-5 16 16 0 0 1 34 5C34-8 26 2 0 22z" fill="#150F2E" transform="scale(.7)"/>`,
+  check: `<path d="M-18 2l12 12 24-26" stroke="#150F2E" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  arrow: `<path d="M-16 16l32-32M-6-16h22v22" stroke="#150F2E" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  dollar: `<text y="18" text-anchor="middle" font-family="Inter" font-weight="900" font-size="56" fill="#150F2E">$</text>`,
+  chat: `<path d="M-22-14h44v28H0l-14 14v-14h-8z" fill="#150F2E" stroke="#150F2E" stroke-width="6" stroke-linejoin="round"/>`,
+  star: `<path d="M0-24l7 17 18 1-14 12 5 18-16-10-16 10 5-18-14-12 18-1z" fill="#150F2E"/>`,
+  search: `<circle cx="-4" cy="-4" r="16" fill="none" stroke="#150F2E" stroke-width="9"/><path d="M8 8l16 16" stroke="#150F2E" stroke-width="10" stroke-linecap="round"/>`,
+};
+const sticker = (x, y, r, fill, icon, deg = -10) => `<g transform="translate(${x} ${y}) rotate(${deg})" filter="url(#sh)"><circle r="${r}" fill="${fill}" stroke="#fff" stroke-width="10"/><g transform="scale(${r / 50})">${ICON[icon]}</g></g>`;
+const tag = (x, y, deg, fill, w = 150) => `<g transform="translate(${x} ${y}) rotate(${deg})" filter="url(#sh)"><rect width="${w}" height="46" rx="23" fill="${fill}" stroke="#fff" stroke-width="6"/><rect x="22" y="19" width="${w - 44}" height="9" rx="4.5" fill="#150F2E" opacity=".75"/></g>`;
+
+function sceneG(name, o, k) {
+  const L = LOOK[name] || LOOK.landing, sg = k % 2 ? -1 : 1; // alterna el sentido de la inclinación
+  const f = (x) => `<g filter="url(#sh)">${x}</g>`;
+  switch (name) {
+    case 'landing': return f(rot('browser', 600, 360, 1.75, -7 * sg)) + sticker(960, 150, 58, L.st, 'arrow', 10);
+    case 'landingads': return f(rot('browser', 470, 370, 1.6, -7 * sg)) + f(rot('chart', 850, 330, 1.15, 9 * sg)) + sticker(980, 120, 50, L.st, 'arrow', 10);
+    case 'site': return f(rot('site', 520, 300, 1.45, 9 * sg)) + f(rot('site', 660, 400, 1.7, -6 * sg)) + sticker(990, 140, 56, L.st, 'star', 12);
+    case 'cart': return f(rot('cart', 600, 350, 1.6, -9 * sg)) + sticker(250, 150, 54, L.st, 'check', -12);
+    case 'social': return f(rot('chat', 800, 400, 1.3, 14 * sg)) + f(rot('phone', 470, 380, 1.55, -10 * sg)) + sticker(250, 130, 56, L.st, 'heart', -14) + sticker(990, 150, 40, '#fff', 'star', 14);
+    case 'ads': return f(rot('ad', 420, 220, 1.5, -6 * sg)) + f(rot('chart', 760, 410, 1.45, 7 * sg)) + sticker(980, 130, 54, L.st, 'arrow', 8);
+    case 'chat': return f(rot('chat', 600, 360, 1.6, -9 * sg)) + sticker(960, 160, 56, L.st, 'chat', 12);
+    case 'bot': return f(rot('bot', 600, 350, 1.5, 6 * sg)) + sticker(980, 150, 52, L.st, 'chat', -10);
+    case 'checklist': return f(rot('checklist', 600, 360, 1.7, -8 * sg)) + sticker(930, 170, 56, L.st, 'check', 12);
+    case 'search': return f(rot('browser', 520, 300, 1.55, -6 * sg)) + f(rot('magnifier', 790, 400, 1.5, 8 * sg)) + sticker(250, 500, 44, L.st, 'search', -8);
+    case 'people': return f(rot('people', 600, 360, 1.7, -4 * sg)) + sticker(990, 140, 50, L.st, 'star', 12);
+    case 'versus': { const [a, b] = o.pair || ['browser', 'site'];
+      return f(rot(a, 300, 360, a === 'phone' ? 1.35 : 1.1, -9 * sg)) + f(rot(b, 900, 340, b === 'phone' ? 1.35 : 1.1, 8 * sg)) + `<g transform="translate(600 330) rotate(-8)" filter="url(#sh)"><circle r="62" fill="${L.st}" stroke="#fff" stroke-width="10"/><text y="16" text-anchor="middle" font-family="Inter" font-weight="900" font-size="44" fill="#150F2E">VS</text></g>`; }
+    default: return f(rot('browser', 600, 360, 1.75, -7));
+  }
+}
+
+const artGrafico = (post, i) => {
+  const o = { ...(SCENES[post.slug] || { scene: BY_TOPIC[post.service] || 'landing' }), ...((post.cover || {})) };
+  const L = LOOK[o.scene] || LOOK.landing;
+  const center = [[1000, 630], [150, 660], [1100, 0], [80, 20]][i % 4];
+  const pattern = L.pat === 'rays' ? patRays(center[0], center[1], L.pc) : L.pat === 'arcs' ? patArcs(i % 2 ? 1040 : 160, 560, L.pc) : patStripes(L.pc);
+  const badge = o.badge ? `<g transform="translate(110 520) rotate(-10)" filter="url(#sh)"><circle r="56" fill="#fff" stroke="${L.st}" stroke-width="10"/><text y="22" text-anchor="middle" font-family="Inter" font-weight="900" font-size="66" fill="#150F2E">${esc(o.badge)}</text></g>` : '';
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Inter; src: url('${font}') format('woff2'); font-weight: 100 900; }
+* { margin: 0; } body { width: 1200px; height: 630px; overflow: hidden; background: ${L.bg}; }
+svg { display: block; }
+</style></head><body><svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="gv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b86ff"/><stop offset="1" stop-color="#5A2BEA"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="22" stdDeviation="16" flood-color="#150F2E" flood-opacity=".38"/></filter>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${i + 3}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .13 0"/></filter></defs>
+<rect width="1200" height="630" fill="${L.bg}"/>
+${pattern}
+${sceneG(o.scene, o, i)}${badge}
+<rect width="1200" height="630" filter="url(#grain)" opacity=".8"/>
+</svg></body></html>`;
+};
+
 const dir = path.join(root, 'data', 'blog');
-const only = process.argv.slice(2);
+const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
+const estilo = (flags.find((a) => a.startsWith('--estilo=')) || '--estilo=grafico').split('=')[1];
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const posts = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
   .sort((a, b) => a.slug.localeCompare(b.slug)).filter((p) => !only.length || only.includes(p.slug));
 fs.mkdirSync(path.join(pub, 'img', 'blog'), { recursive: true });
@@ -183,7 +268,7 @@ for (const p of posts) {
   const og = await page.screenshot({ type: 'png' });
   await sharp(og).jpeg({ quality: 84, mozjpeg: true }).toFile(path.join(pub, 'img', 'blog', `${p.slug}.jpg`));
   // 2) Para la tarjeta del blog: ilustración sin texto (el título ya está en la tarjeta).
-  await page.setContent(artHtml(p, i), { waitUntil: 'load' });
+  await page.setContent((estilo === 'ilustraciones' ? artHtml : artGrafico)(p, i), { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   const art = await page.screenshot({ type: 'png' });
   await sharp(art).resize(600).webp({ quality: 82 }).toFile(path.join(pub, 'img', 'blog', `${p.slug}-600.webp`));
