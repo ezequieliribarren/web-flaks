@@ -142,6 +142,30 @@
     }
   },
   {
+    "slug": "larrauri-club",
+    "title": "Larrauri Club",
+    "chapter": "landings",
+    "category": "Automovilismo · Membresía VIP",
+    "url": "https://larrauriclub.com.ar/",
+    "tagline": "Una membresía para vivir una fecha del Turismo Nacional dentro del equipo, con reserva y pago en el mismo sitio.",
+    "bullets": [
+      "El fin de semana de carrera contado día por día",
+      "Calendario de fechas y presentación del equipo",
+      "Reserva de lugar y pago online en un solo recorrido"
+    ],
+    "alt": "Landing page de Larrauri Club, la membresía VIP para vivir el Turismo Nacional junto al equipo Larrauri Racing",
+    "featured": true,
+    "rail": true,
+    "enabled": true,
+    "pages": [
+      "landing-page"
+    ],
+    "images": {
+      "hero": "/img/projects/larrauri-club-hero.webp",
+      "alt": "/img/projects/larrauri-club-alt.webp"
+    }
+  },
+  {
     "slug": "siniestros-activos",
     "num": 7,
     "title": "Siniestros Activos",
