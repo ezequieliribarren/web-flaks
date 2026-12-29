@@ -28,7 +28,8 @@
     "preview": "/img/video/vsl-preview.mp4",
     "vertical": false
   },
-  "showReviews": true,
+  "showReviews": false,
+  "showTestimonials": false,
   "about": {
     "intro": "FLAKS es una agencia digital de Buenos Aires. Hacemos sitios web, tiendas online, contenido para redes y campañas de publicidad para que más gente encuentre tu negocio y te escriba.",
     "manifesto": "Una marca que se ve *profesional* vende más. Nuestro trabajo es que eso se note en *tus consultas.*",

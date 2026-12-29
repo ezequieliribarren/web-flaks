@@ -138,11 +138,7 @@
               <ul class="checks">
                 <% p.bullets.forEach(function (b) { %><li><%- include('partials/icon', { name: 'check' }) %><span><%= b %></span></li><% }) %>
               </ul>
-              <% if (testimonials[p.slug]) { %><%- include('partials/wa-chat', { t: testimonials[p.slug] }) %><% } %>
-              <div class="pcard__actions">
-                <a class="btn btn--primary btn--sm" href="<%= wa('Hola FLAKS! Quiero una web como la de ' + p.title + '.') %>" target="_blank" rel="noopener" data-wa="portfolio-<%= p.slug %>" data-portfolio="<%= p.slug %>" data-portfolio-action="quiero_una_asi"><%- include('partials/icon', { name: 'whatsapp' }) %>Quiero una web así<span class="sr-only"> (como <%= p.title %>, abre WhatsApp en una pestaña nueva)</span></a>
-                <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
-              </div>
+              <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
             </div>
             <div class="pcard__media" data-parallax-group>
               <%- include('partials/browser', { project: p, kind: 'hero', cls: 'pcard__main', sizes: '(min-width: 900px) 42vw, 80vw' }) %>
@@ -169,7 +165,7 @@
         <div class="pcard__meta"><span class="pill"><%= p.category %></span></div>
         <h4 class="pcard__title" id="mf-<%= p.slug %>"><%= p.title %></h4>
         <p class="pcard__tagline"><%= p.tagline %></p>
-        <% if (testimonials[p.slug]) { %><%- include('partials/wa-chat', { t: testimonials[p.slug] }) %><% } %>
+        <% if (site.showTestimonials && testimonials[p.slug]) { %><%- include('partials/wa-chat', { t: testimonials[p.slug] }) %><% } %>
         <div class="pcard__actions">
           <a class="btn btn--primary btn--sm" href="<%= wa('Hola FLAKS! Quiero una web como la de ' + p.title + '.') %>" target="_blank" rel="noopener" data-wa="portfolio-<%= p.slug %>-m" data-portfolio="<%= p.slug %>" data-portfolio-action="quiero_una_asi"><%- include('partials/icon', { name: 'whatsapp' }) %>Quiero una web así<span class="sr-only"> (como <%= p.title %>, abre WhatsApp en una pestaña nueva)</span></a>
           <a class="link-arrow pcard__cta" href="<%= p.url %>" target="_blank" rel="noopener" data-portfolio="<%= p.slug %>">Entrá y miralá<span class="sr-only">: sitio de <%= p.title %> (abre en una pestaña nueva)</span><%- include('partials/icon', { name: 'arrow' }) %></a>
