@@ -8,18 +8,38 @@
 </section>
 
 <div class="rs-wrap rs-body blog-list">
-  <h2 class="blog-h2">Guías</h2>
+  <div class="blog-tools" id="blog-tools" hidden>
+    <label class="blog-search">
+      <span class="sr-only">Buscar en las guías</span>
+      <%- include('partials/icon', { name: 'search' }) %>
+      <input type="search" id="blog-q" placeholder="Buscar una guía: precio, Google Ads…" autocomplete="off" enterkeyhint="search">
+    </label>
+    <div class="blog-chips" role="group" aria-label="Filtrar por tipo de solución">
+      <button type="button" class="blog-chip" data-topic="all" aria-pressed="true">Todas <span><%= posts.length %></span></button>
+      <% topics.forEach(function (t) { %><button type="button" class="blog-chip" data-topic="<%= t.slug %>" aria-pressed="false"><%= t.name %> <span><%= t.count %></span></button><% }) %>
+      <% if (recursos && recursos.length) { %><a class="blog-chip blog-chip--link" href="#recursos">Recursos gratuitos <%- include('partials/icon', { name: 'arrow-down' }) %></a><% } %>
+    </div>
+  </div>
+  <p class="sr-only" id="blog-count" role="status" aria-live="polite"></p>
+
+  <h2 class="blog-h2" id="guias">Guías</h2>
   <% if (!posts.length) { %><p class="blog-empty">Estamos preparando las primeras guías.</p><% } %>
-  <ul class="blog-cards" role="list">
-    <% posts.forEach(function (p) { %><li>
+  <ul class="blog-cards" id="blog-cards" role="list">
+    <% posts.forEach(function (p) { var cover = coverOf(p); %><li data-topic="<%= p.service %>" data-text="<%= (p.title + ' ' + p.metaDescription + ' ' + serviceName(p.service) + ' ' + (p.keywords || []).join(' ')).toLowerCase() %>">
       <a class="blog-card" href="/blog/<%= p.slug %>">
-        <span class="blog-card__meta"><span class="blog-tag"><%= serviceName(p.service) %></span><span><%= p.readMinutes %> min de lectura</span></span>
-        <span class="blog-card__title"><%= p.title %></span>
-        <span class="blog-card__text"><%= p.metaDescription %></span>
-        <span class="blog-card__foot"><span>Actualizado el <time datetime="<%= p.updated %>"><%= fmtDate(p.updated) %></time></span><%- include('partials/icon', { name: 'arrow' }) %></span>
+        <span class="blog-card__img<%= cover ? '' : ' blog-card__img--ph' %>">
+          <% if (cover) { %><img src="<%= cover %>" alt="" width="600" height="315" loading="lazy" decoding="async"><% } else { %><span><%= serviceName(p.service) %></span><% } %>
+        </span>
+        <span class="blog-card__body">
+          <span class="blog-card__meta"><span class="blog-tag"><%= serviceName(p.service) %></span><span><%= p.readMinutes %> min de lectura</span><% if (p.published === false) { %><span class="blog-draft-tag">Borrador</span><% } %></span>
+          <span class="blog-card__title"><%= p.title %></span>
+          <span class="blog-card__text"><%= p.metaDescription %></span>
+          <span class="blog-card__foot"><span>Actualizado el <time datetime="<%= p.updated %>"><%= fmtDate(p.updated) %></time></span><%- include('partials/icon', { name: 'arrow' }) %></span>
+        </span>
       </a>
     </li><% }) %>
   </ul>
+  <p class="blog-empty" id="blog-none" hidden>No encontramos guías con esa búsqueda. Probá con otra palabra o <button type="button" class="blog-link" id="blog-reset">mirá todas las guías</button>.</p>
 
   <% if (recursos && recursos.length) { %>
   <h2 class="blog-h2" id="recursos">Recursos gratuitos</h2>
@@ -41,7 +61,7 @@
   <aside class="rs-cta rs-cta--blog" aria-labelledby="blog-cta-t">
     <p class="rs-cta__eyebrow">FLAKS Agencia Digital</p>
     <h2 class="rs-cta__title" id="blog-cta-t">¿Preferís que lo resolvamos por vos?</h2>
-    <p class="rs-cta__text">Contanos qué necesitás y te respondemos en el día con una propuesta.</p>
+    <p class="rs-cta__text">Contanos qué necesitás y te respondemos en el día con una propuesta, sin compromiso.</p>
     <div class="rs-cta__actions">
       <a class="rs-btn rs-btn--light" href="<%= wa('Hola FLAKS! Vi el blog y quiero consultar por un servicio.') %>" target="_blank" rel="noopener" data-wa="blog-index"><%- include('partials/icon', { name: 'whatsapp' }) %>Hablar por WhatsApp<span class="sr-only"> (abre en una pestaña nueva)</span></a>
     </div>

@@ -1,0 +1,153 @@
+{
+  "slug": "cuanto-cuesta-un-bot-de-whatsapp",
+  "service": "whatsapp-bots",
+  "published": false,
+  "draftNote": "Falta confirmar si los $80.000 y $120.000 son por mes o pago único, y qué incluye cada nivel. Para publicar: sacar \"published\": false.",
+  "title": "Cuánto cuesta un bot de WhatsApp para tu negocio en Argentina",
+  "metaTitle": "Cuánto cuesta un bot de WhatsApp en Argentina (2026) | FLAKS",
+  "metaDescription": "Precio de un bot de WhatsApp para empresas en Argentina: de qué depende el valor, qué costos van aparte (Meta, IA), qué incluye cada nivel y cómo elegir sin pagar de más.",
+  "keywords": ["cuánto cuesta un bot de WhatsApp", "precio chatbot WhatsApp Argentina", "bot de WhatsApp para empresas", "chatbot WhatsApp Business precio", "WhatsApp Business API precio", "automatizar pedidos por WhatsApp"],
+  "published_at": "2026-12-29",
+  "updated": "2026-12-29",
+  "cover": { "title": "Cuánto cuesta un bot de WhatsApp en Argentina", "accent": "bot de WhatsApp" },
+  "answer": "En FLAKS, en diciembre de 2026, un bot de WhatsApp para un negocio parte desde **$80.000 por mes** (respuestas a preguntas frecuentes, captura de datos y derivación a una persona) y llega hasta **$120.000 por mes** cuando además toma pedidos y los deja registrados en una planilla para que el equipo los valide. El valor final depende de la **complejidad de la conversación, de si se conecta a una planilla o sistema y del volumen de mensajes**. Aparte se pagan los costos de Meta por mensajes y, si el bot usa inteligencia artificial, su consumo.",
+  "intro": "Es una de las preguntas que más se repite cuando un negocio quiere dejar de contestar lo mismo veinte veces por día. Acá te contamos cuánto cuesta, de qué depende, qué se paga por separado y qué conviene pedir por escrito antes de contratar.",
+  "ctaTitle": "¿Querés saber qué bot necesitás?",
+  "ctaLine": "Contanos cómo te escriben tus clientes hoy y te decimos qué conviene automatizar.",
+  "ctaText": "Hola FLAKS! Leí la guía de cuánto cuesta un bot de WhatsApp y quiero consultar para mi negocio.",
+  "finalTitle": "Veamos qué conviene automatizar en tu WhatsApp",
+  "finalText": "Nos contás qué te preguntan más seguido y te armamos una propuesta con alcance y valor por escrito.",
+  "sections": [
+    {
+      "id": "que-hace-un-bot",
+      "h2": "Qué hace (y qué no hace) un bot de WhatsApp",
+      "blocks": [
+        "Un bot de WhatsApp es un asistente que atiende los mensajes de tu negocio y resuelve las consultas repetitivas: horarios, ubicación, cómo comprar, qué productos hay, cómo se paga. Cuando la conversación se complica, **pasa el chat a una persona** con los datos ya cargados.",
+        "No reemplaza a tu equipo comercial. Su trabajo es que nadie quede sin respuesta, que las consultas lleguen ordenadas y que tus vendedores dediquen el tiempo a cerrar ventas y no a copiar y pegar la misma información.",
+        {
+          "tip": "Un bot bien armado empieza por **una tarea concreta** (por ejemplo, recibir pedidos o calificar consultas) y no por \"atender todo\". Así se mide rápido si funciona."
+        }
+      ]
+    },
+    {
+      "id": "cuanto-cuesta",
+      "h2": "Cuánto cuesta: dos niveles de referencia",
+      "blocks": [
+        "Para darte una referencia real, estos son los valores de FLAKS en diciembre de 2026. Son valores \"desde\" y se confirman con una propuesta por escrito según tu caso:",
+        {
+          "table": {
+            "caption": "Niveles de bot de WhatsApp y valor mensual de referencia",
+            "head": ["Nivel", "Qué hace", "Valor de referencia"],
+            "rows": [
+              ["**Bot de atención**", "Responde preguntas frecuentes, informa horarios y ubicación, pide los datos de contacto y deriva a una persona.", "Desde $80.000 por mes"],
+              ["**Bot de pedidos**", "Todo lo anterior, más toma de pedidos (producto, cantidad y localidad), registro en una planilla y aviso al vendedor para que lo valide.", "Hasta $120.000 por mes"]
+            ]
+          }
+        },
+        "Entre un nivel y otro hay variantes: más flujos de conversación, más idiomas, conexión con un sistema que ya usás o un volumen de mensajes mayor. Por eso el número exacto sale de una conversación corta sobre tu caso y no de una tarifa cerrada."
+      ]
+    },
+    {
+      "id": "de-que-depende",
+      "h2": "De qué depende el precio",
+      "blocks": [
+        "Estos son los factores que más mueven el valor de un bot:",
+        {
+          "ul": [
+            "**Cantidad de flujos:** no es lo mismo responder cinco preguntas que guiar un pedido paso a paso.",
+            "**Conexión con tus datos:** registrar pedidos en una planilla es más simple que conectarse a un sistema de gestión o a una tienda online.",
+            "**Derivación a personas:** definir cuándo, a quién y con qué información se pasa la conversación.",
+            "**Uso de inteligencia artificial:** permite entender mensajes escritos con libertad, pero suma consumo y requiere más pruebas.",
+            "**Volumen de mensajes:** más conversaciones simultáneas implican más infraestructura y más costos de Meta.",
+            "**Ajustes posteriores:** un bot se mejora con las conversaciones reales; conviene saber si el mantenimiento está incluido."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "costos-aparte",
+      "h2": "Qué se paga por separado",
+      "blocks": [
+        "Además del servicio, hay costos que no dependen de la agencia y que conviene tener claros desde el principio:",
+        {
+          "ul": [
+            "**Mensajes de WhatsApp Business Platform:** Meta cobra por determinados mensajes, sobre todo los que tu negocio inicia con plantillas. Las tarifas cambian, así que consultá la [página oficial de precios de Meta](https://developers.facebook.com/docs/whatsapp/pricing).",
+            "**Consumo de inteligencia artificial:** si el bot interpreta mensajes con IA, el proveedor del modelo cobra según el uso.",
+            "**Un número de teléfono** que se pueda registrar en la API de WhatsApp Business.",
+            "**Herramientas del cliente:** por ejemplo, tu cuenta de Google si el pedido se registra en Google Sheets."
+          ]
+        },
+        "En una propuesta seria, estos costos aparecen separados del abono y con una estimación según tu volumen de mensajes."
+      ]
+    },
+    {
+      "id": "api-oficial",
+      "h2": "API oficial de WhatsApp: por qué importa",
+      "blocks": [
+        "Hay bots que funcionan con herramientas no oficiales que \"simulan\" la aplicación de WhatsApp. Pueden salir más baratos, pero **van en contra de las condiciones de uso de WhatsApp y pueden hacer que bloqueen tu número**, que es justamente el canal por el que te escriben tus clientes.",
+        "En FLAKS trabajamos con la **API oficial de WhatsApp Business**. Es más ordenada, permite medir resultados y no pone en riesgo tu línea. Si querés profundizar en cómo usar WhatsApp para vender, mirá la guía [cómo vender por WhatsApp con tu sitio web](/blog/como-vender-por-whatsapp-con-tu-sitio-web)."
+      ]
+    },
+    {
+      "id": "que-pedir",
+      "h2": "Qué pedir por escrito antes de contratar",
+      "blocks": [
+        {
+          "ol": [
+            "Qué conversaciones resuelve el bot y cuáles pasan a una persona.",
+            "Cómo se registran los pedidos o las consultas y dónde los ves.",
+            "Qué incluye el abono mensual: ajustes, soporte y cambios en los textos.",
+            "Qué costos de Meta y de inteligencia artificial se pagan aparte y cuánto se estima.",
+            "Que use la API oficial de WhatsApp y que el número y los datos sean tuyos.",
+            "Cómo se mide si funciona: por ejemplo, pedidos completos y horas de trabajo ahorradas."
+          ]
+        },
+        {
+          "tip": "Empezá con **una línea de productos o un solo tipo de consulta**. Con datos reales de las primeras semanas se decide si conviene ampliar el bot."
+        }
+      ]
+    },
+    {
+      "id": "cuando-conviene",
+      "h2": "Cuándo conviene tener un bot",
+      "blocks": [
+        "Suele valer la pena cuando se cumplen varias de estas señales:",
+        {
+          "ul": [
+            "Respondés muchas veces las mismas preguntas.",
+            "Recibís pedidos por WhatsApp y los pasás a mano a una planilla.",
+            "Se pierden consultas fuera de horario o cuando el equipo está ocupado.",
+            "Querés saber cuántas consultas recibís y cuántas terminan en venta."
+          ]
+        },
+        "Si recién estás ordenando tu presencia online, quizá antes convenga un [sitio web](/sitio-web) o una landing que lleve a WhatsApp. Podés ver las opciones en nuestra página de [contacto](/contacto) y te orientamos sin compromiso."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "¿Cuánto cuesta un bot de WhatsApp para empresas?",
+      "a": "En FLAKS, en diciembre de 2026, un bot de atención parte desde $80.000 por mes y un bot que toma pedidos llega hasta $120.000 por mes. Aparte se pagan los mensajes de Meta y, si usa inteligencia artificial, su consumo. El valor final se confirma con una propuesta por escrito."
+    },
+    {
+      "q": "¿Qué diferencia hay entre WhatsApp Business y la API de WhatsApp Business?",
+      "a": "La aplicación WhatsApp Business es la que se usa desde el celular, con respuestas rápidas y catálogo. La API de WhatsApp Business permite conectar el número a un bot o a un sistema, atender con varias personas y medir resultados. Para un bot se usa la API."
+    },
+    {
+      "q": "¿El bot reemplaza a mi equipo de ventas?",
+      "a": "No. Atiende las consultas repetitivas y ordena la información, y cuando hace falta pasa la conversación a una persona. En el caso de los pedidos, los deja registrados para que alguien del equipo los valide."
+    },
+    {
+      "q": "¿Es seguro usar WhatsApp con un bot?",
+      "a": "Con la API oficial, sí. Las herramientas no oficiales que simulan la aplicación incumplen las condiciones de WhatsApp y pueden provocar el bloqueo del número."
+    },
+    {
+      "q": "¿Cuánto tarda en estar funcionando?",
+      "a": "Depende de la cantidad de conversaciones y de las conexiones necesarias. En la propuesta se define el plazo por escrito, con la fecha desde la que empieza a contar."
+    }
+  ],
+  "sources": [
+    { "label": "Meta: precios de WhatsApp Business Platform", "url": "https://developers.facebook.com/docs/whatsapp/pricing" },
+    { "label": "WhatsApp Business Platform: qué es y cómo funciona", "url": "https://business.whatsapp.com/products/business-platform" }
+  ]
+}

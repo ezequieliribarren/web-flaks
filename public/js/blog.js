@@ -1,6 +1,20 @@
 /* FLAKS — blog: mide cuánto se lee cada guía (25/50/75/100 %) para el dataLayer. */
 (function () {
   'use strict';
+  // Acciones de la guía: copiar el enlace y guardar en PDF (imprimir). Sin JS quedan ocultas.
+  var copy = document.querySelector('[data-copy]');
+  var print = document.querySelector('[data-print]');
+  if (print) { print.hidden = false; print.addEventListener('click', function () { window.print(); }); }
+  if (copy) {
+    copy.hidden = false;
+    copy.addEventListener('click', function () {
+      var url = copy.getAttribute('data-copy'), label = copy.querySelector('span');
+      var done = function (ok) { label.textContent = ok ? 'Enlace copiado' : 'Copiá la dirección del navegador'; setTimeout(function () { label.textContent = 'Copiar enlace'; }, 2200); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    });
+  }
+
   var art = document.querySelector('[data-article]');
   var body = document.querySelector('.blog-body');
   if (!art || !body) return;

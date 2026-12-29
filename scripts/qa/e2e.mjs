@@ -239,7 +239,13 @@ for (const [label, opts] of [
   check('blog: /blog en el sitemap', sitemap.includes('/blog</loc>'));
   const { ctx, page, errors } = await newPage();
   await page.goto(`${BASE}/blog`, { waitUntil: 'networkidle' });
-  check('blog: índice lista todas las guías', (await page.locator('.blog-card').count()) === slugs.length, String(await page.locator('.blog-card').count()));
+  // En local (NODE_ENV distinto de production) el índice también muestra los borradores; en producción no.
+  const drafts = /localhost|127\.0\.0\.1/.test(BASE) ? fs.readdirSync('data/blog').filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync('data/blog/' + f, 'utf8'))).filter((p) => p.published === false).length : 0;
+  check('blog: índice lista todas las guías', (await page.locator('.blog-card').count()) === slugs.length + drafts, String(await page.locator('.blog-card').count()));
+  check('blog: filtros por tipo y buscador', (await page.locator('.blog-chip[data-topic]').count()) >= 2 && (await page.locator('#blog-q').count()) === 1);
+  await page.click('.blog-chip[data-topic="redes-sociales"]');
+  check('blog: el filtro oculta las guías de otros temas', (await page.locator('#blog-cards > li:not([hidden])').count()) < slugs.length + drafts);
+  await page.click('.blog-chip[data-topic="all"]');
   for (const slug of slugs) {
     check(`blog/${slug}: en el sitemap`, sitemap.includes(`/blog/${slug}</loc>`));
     await page.goto(`${BASE}/blog/${slug}`, { waitUntil: 'networkidle' });

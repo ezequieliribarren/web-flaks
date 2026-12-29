@@ -23,7 +23,8 @@
     "flaksbot:user": "node flaksbot/scripts/create-user.js",
     "flaksbot:seed": "node flaksbot/scripts/seed-flaks.js",
     "flaksbot:hash": "node flaksbot/scripts/hash-users.js",
-    "test:flaksbot": "node --test --test-concurrency=1 flaksbot/tests/"
+    "test:flaksbot": "node --test --test-concurrency=1 flaksbot/tests/",
+    "blog:covers": "node scripts/blog-covers.mjs"
   },
   "dependencies": {
     "compression": "^1.8.2",

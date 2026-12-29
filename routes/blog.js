@@ -52,7 +52,21 @@ const all = fs.existsSync(DIR)
 const visible = (p) => p.published !== false || !isProd;
 const posts = all.filter(visible).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
 const bySlug = Object.fromEntries(posts.map((p) => [p.slug, p]));
-const serviceName = (slug) => (services.pages[slug] ? services.pages[slug].name : 'Marketing digital');
+// Temas del blog (filtros "por tipo de solución"). La clave es el campo "service" de cada guía.
+const TOPICS = [
+  { slug: 'landing-page', name: 'Landing pages' },
+  { slug: 'sitio-web', name: 'Sitios web' },
+  { slug: 'tienda-digital', name: 'Tiendas online' },
+  { slug: 'redes-sociales', name: 'Redes sociales' },
+  { slug: 'pauta-publicitaria', name: 'Publicidad online' },
+  { slug: 'whatsapp-bots', name: 'WhatsApp y bots' },
+];
+const topicName = (slug) => (TOPICS.find((t) => t.slug === slug) || {}).name || (services.pages[slug] ? services.pages[slug].name : 'Marketing digital');
+const serviceName = topicName;
+const IMG = path.join(__dirname, '..', 'public', 'img', 'blog');
+// Portada de la guía (generada con `npm run blog:covers`). Si todavía no existe, la tarjeta usa un degradé.
+const coverOf = (p) => (fs.existsSync(path.join(IMG, `${p.slug}-600.webp`)) ? `/img/blog/${p.slug}-600.webp` : null);
+const ogOf = (p, siteUrl) => (fs.existsSync(path.join(IMG, `${p.slug}.jpg`)) ? `${siteUrl}/img/blog/${p.slug}.jpg` : `${siteUrl}/img/og/home.png`);
 
 const fmtDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -67,8 +81,11 @@ router.get('/blog', (req, res) => {
     fullTitle: (x) => `${x.title.text} ${x.title.accent} ${x.title.rest}`,
     posts,
     serviceName,
+    topics: TOPICS.map((t) => ({ ...t, count: posts.filter((p) => p.service === t.slug).length })).filter((t) => t.count),
+    coverOf,
     fmtDate,
     styles: ['/css/recurso.css', '/css/blog.css'],
+    scripts: ['/js/blog-index.js'],
     jsonLd: [
       {
         '@context': 'https://schema.org',
@@ -101,6 +118,7 @@ router.get('/blog/:slug', (req, res, next) => {
     ...posts.filter((p) => p.slug !== post.slug && p.service !== post.service),
   ].filter((p) => p.published !== false).slice(0, 3);
   const svc = services.pages[post.service];
+  const sameTopic = posts.filter((p) => p.service === post.service && p.published !== false).length;
   const draft = post.published === false;
 
   res.render('blog-post', {
@@ -113,6 +131,10 @@ router.get('/blog/:slug', (req, res, next) => {
     post,
     related,
     svc,
+    sameTopic,
+    pageUrl: url,
+    coverOf,
+    ogImage: ogOf(post, siteUrl),
     serviceName,
     fmtDate,
     md,
@@ -126,7 +148,7 @@ router.get('/blog/:slug', (req, res, next) => {
         '@type': 'BlogPosting',
         headline: post.title,
         description: post.metaDescription,
-        image: [`${siteUrl}/img/og/home.png`],
+        image: [ogOf(post, siteUrl)],
         datePublished: post.published_at || post.updated,
         dateModified: post.updated,
         inLanguage: 'es-AR',
